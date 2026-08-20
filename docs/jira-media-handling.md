@@ -298,6 +298,22 @@ monospace `font-family`·border·border-radius는 사용하지 않고 본문 기
 - **Jira Cloud Media Services UUID**: 공개 Media API가 없어 ADF `media.id`(UUID)와 첨부파일 ID가 직접 매칭되지 않을 수 있다. 이 경우 `alt`(파일명) 또는 rendered error span UUID로 매칭을 시도한다.
 - **YouTube 등 외부 embed**: `<iframe>`은 보안상 제거한다.
 
+## 미디어 폭
+
+Cloud는 ADF `mediaSingle`의 `attrs.width`(+`widthType`)를 wrapper의
+`--media-wrapper-width: 475px`로 그린다. 이 값을 버리면 `<img>`가 원본 픽셀 크기로
+렌더되고, 원본이 컨테이너보다 크면 `max-width: 100%`에 걸려 **항상 full width**가 된다.
+(rendered HTML 경로의 `markAsFishhookImage()`는 썸네일 크기를 일부러 지우므로 크기 정보가
+아예 없다.)
+
+- `src/adf-html.js`: `mediaWidthDecl()`이 `data-fishhook-mediawidth="true"`와
+  `--fishhook-media-width`를 붙인다. `widthType=percentage`는 `%`, 그 외는 `px`.
+- CSS: `width: min(var(--fishhook-media-width), 100%)`로 클램프한다. 표 폭(`--fishhook-table-width`)과
+  같은 방식이다.
+- `content/description-renderer.js`: 이 요소에는 `width: 100%`를 강제하지 않는다.
+
+폭 정보가 없는 미디어(`attrs.width` 없음)는 기존처럼 컨테이너를 채운다.
+
 ## 미디어 wrap 레이아웃
 
 ADF `mediaSingle`의 `layout` 속성이 `wrap-left`/`wrap-right`이면 Jira는 뒤따르는 본문을
@@ -337,5 +353,7 @@ content/desc-panel.css         # 미리보기 패널 이미지 max-width / max-h
 - [ ] Description 본문만 동영상인 이슈 → Objectives/미리보기 모두 빈 화면이 아님
 - [ ] Objectives / 미리보기 패널: `` `inline` ``, `{{inline}}`, `<tt>` → Cloud Jira 스타일 인라인 코드 표시
 - [ ] `[snmp0-]` 등 대괄호 일반 텍스트 → `[media: ...]` placeholder 없이 원문 표시
+- [ ] Cloud에서 폭이 지정된 이미지(예: 475px) → Objectives / 미리보기 패널에서도 컨테이너를
+      꽉 채우지 않고 지정 폭으로 표시 (패널이 더 좁으면 패널 폭까지 축소)
 - [ ] Cloud에서 본문 오른쪽에 붙어 있는 이미지(`wrap-right`) → Objectives / 미리보기 패널에서도
       heading 위가 아니라 본문 오른쪽에 표시, 본문이 이미지 옆으로 흐름

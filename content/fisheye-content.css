@@ -234,11 +234,19 @@ a.fishhook-version-tag--affects:hover {
   height: auto;
 }
 
+/* Jira's own media width (`mediaSingle.attrs.width`, shown as `--media-wrapper-width`
+   in Cloud). Clamp to it so a large screenshot is not blown up to the column width,
+   and still shrink on narrow viewports. */
+.fishhook-objectives-body--adf [data-fishhook-mediawidth] {
+  width: min(var(--fishhook-media-width), 100%);
+  max-width: 100%;
+}
+
 /* Jira wraps `wrap-left`/`wrap-right` media beside the text that follows it, so float
    the media instead of stacking it above the next heading. */
 .fishhook-objectives-body--adf [data-fishhook-media-layout='wrap-left'],
 .fishhook-objectives-body--adf [data-fishhook-media-layout='wrap-right'] {
-  width: auto;
+  width: min(var(--fishhook-media-width, 45%), 45%);
   max-width: 45%;
 }
 

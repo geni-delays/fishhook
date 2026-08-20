@@ -236,6 +236,19 @@
     return `${openTag.slice(0, -1)} style="${declaration}">`;
   }
 
+  // Jira sizes wrapped/resized media from `mediaSingle.attrs.width` (the Cloud
+  // renderer publishes it as `--media-wrapper-width`). Without it the <img> falls
+  // back to its intrinsic size — a 1550px screenshot then fills the whole column.
+  // `widthType` is `pixel` unless Jira says otherwise; legacy nodes omit it.
+  function mediaWidthDecl(attrs) {
+    const width = Number(attrs?.width);
+    if (!Number.isFinite(width) || width <= 0) return '';
+    if (String(attrs?.widthType || 'pixel') === 'percentage') {
+      return `--fishhook-media-width:${Math.min(100, Math.round(width * 100) / 100)}%`;
+    }
+    return `--fishhook-media-width:${Math.min(10000, Math.round(width))}px`;
+  }
+
   function renderTable(node, options) {
     const rows = (Array.isArray(node.content) ? node.content : [])
       .filter((row) => row?.type === 'tableRow')
@@ -364,7 +377,13 @@
         // the heading it was meant to sit next to.
         const layout = WRAP_LAYOUTS.has(node.attrs?.layout) ? node.attrs.layout : '';
         const layoutAttr = layout ? ` data-fishhook-media-layout="${layout}"` : '';
-        return `<div data-node-type="mediaSingle"${layoutAttr}>${children(node, options)}</div>`;
+        const widthDecl = mediaWidthDecl(node.attrs);
+        const widthAttr = widthDecl ? ' data-fishhook-mediawidth="true"' : '';
+        const openTag = withInlineStyle(
+          `<div data-node-type="mediaSingle"${layoutAttr}${widthAttr}>`,
+          widthDecl
+        );
+        return `${openTag}${children(node, options)}</div>`;
       }
       case 'mediaInline':
         return renderMediaNode(node, options);

@@ -231,11 +231,15 @@
     });
     doc.querySelectorAll('[data-node-type="mediaSingle"], [data-testid="media-single"], .media-single, figure').forEach(
       (wrap) => {
-        wrap.style.maxWidth = '100%';
         wrap.style.boxSizing = 'border-box';
-        // Wrapped media floats beside the text (see desc-panel.css); stretching it to
-        // the full panel width would push that text below the image instead.
-        if (!wrap.hasAttribute('data-fishhook-media-layout')) wrap.style.width = '100%';
+        // Media that carries its own Jira width, and wrapped media that floats beside
+        // the text, are clamped by the stylesheet instead. Forcing 100% here would
+        // stretch a 475px image to the full column and push wrapped text below it.
+        if (wrap.hasAttribute('data-fishhook-mediawidth') || wrap.hasAttribute('data-fishhook-media-layout')) {
+          return;
+        }
+        wrap.style.maxWidth = '100%';
+        wrap.style.width = '100%';
       }
     );
     doc.querySelectorAll('video').forEach((video) => {

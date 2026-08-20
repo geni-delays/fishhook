@@ -403,6 +403,46 @@ test('drops layouts that do not wrap text', () => {
   assert.doesNotMatch(html, /data-fishhook-media-layout/);
 });
 
+test('carries the Jira media width so a large image is not blown up', () => {
+  const html = renderAdfNodeToHtml(
+    {
+      type: 'mediaSingle',
+      attrs: { layout: 'align-start', width: 475, widthType: 'pixel' },
+      content: [{ type: 'media', attrs: { id: 'abc', alt: 'shot.png', type: 'file' } }],
+    },
+    { renderMedia: () => '<img src="https://jira/x.png">' }
+  );
+
+  assert.match(html, /data-fishhook-mediawidth="true"/);
+  assert.match(html, /--fishhook-media-width:475px/);
+});
+
+test('keeps a percentage media width as a percentage', () => {
+  const html = renderAdfNodeToHtml(
+    {
+      type: 'mediaSingle',
+      attrs: { width: 60, widthType: 'percentage' },
+      content: [{ type: 'media', attrs: { id: 'abc', type: 'file' } }],
+    },
+    { renderMedia: () => '<img src="https://jira/x.png">' }
+  );
+
+  assert.match(html, /--fishhook-media-width:60%/);
+});
+
+test('omits the media width when Jira did not set one', () => {
+  const html = renderAdfNodeToHtml(
+    {
+      type: 'mediaSingle',
+      attrs: {},
+      content: [{ type: 'media', attrs: { id: 'abc', type: 'file' } }],
+    },
+    { renderMedia: () => '<img src="https://jira/x.png">' }
+  );
+
+  assert.strictEqual(html, '<div data-node-type="mediaSingle"><img src="https://jira/x.png"></div>');
+});
+
 test('falls back to a placeholder when media cannot be resolved', () => {
   const html = renderAdfNodeToHtml(
     { type: 'media', attrs: { id: 'zzz', alt: '없는 파일.png' } },

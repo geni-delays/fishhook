@@ -217,11 +217,19 @@ body.fishhook-desc-panel--resizing {
   box-sizing: border-box;
 }
 
+/* Jira's own media width (`mediaSingle.attrs.width`, shown as `--media-wrapper-width`
+   in Cloud). Clamp to it so a large screenshot is not blown up to the column width,
+   and still shrink on narrow viewports. */
+.fishhook-desc-panel__body [data-fishhook-mediawidth] {
+  width: min(var(--fishhook-media-width), 100%);
+  max-width: 100%;
+}
+
 /* Mirrors the Jira `wrap-left`/`wrap-right` media layout: float the media so the
    following text sits beside it rather than under it. */
 .fishhook-desc-panel__body [data-fishhook-media-layout='wrap-left'],
 .fishhook-desc-panel__body [data-fishhook-media-layout='wrap-right'] {
-  width: auto;
+  width: min(var(--fishhook-media-width, 45%), 45%);
   max-width: 45%;
 }
 
