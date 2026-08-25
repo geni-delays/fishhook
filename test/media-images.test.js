@@ -246,3 +246,205 @@ test('shows a placeholder for an unmatched video card instead of a CDN still', (
   assert.match(result.html, /fishhook-media-placeholder/);
   assert.match(result.html, /clip\.mp4/);
 });
+
+// Jira's HTML converter gives up on media inside a table cell and writes the
+// failure as prose instead of an error span or a media card. Without a handler
+// the sentence itself lands in the panel while the attachment list shows the file.
+const UNEMBEDDABLE_ROW =
+  '<div class="table-wrap"><table class="confluenceTable"><tbody><tr>' +
+  '<td class="confluenceTd">Unable to embed resource: A리눅스_파일상세분석요청.mp4 of type video/mp4</td>' +
+  '</tr></tbody></table></div>';
+
+const VIDEO_ATTACHMENT = [
+  {
+    id: 323486,
+    filename: 'A리눅스_파일상세분석요청.mp4',
+    mimeType: 'video/mp4',
+    content: '/rest/api/3/attachment/content/323486',
+  },
+];
+
+test('turns "Unable to embed resource" prose into a real video player', () => {
+  const result = parse(issue(UNEMBEDDABLE_ROW, { attachment: VIDEO_ATTACHMENT }));
+
+  assert.doesNotMatch(result.html, /Unable to embed resource/);
+  assert.match(result.html, /<video\b[^>]*controls/);
+  assert.match(result.html, /data-fishhook-media-url="[^"]*\/attachment\/content\/323486"/);
+  assert.doesNotMatch(result.html, /<video\b[^>]*\ssrc=/);
+});
+
+test('turns "Unable to embed resource" prose into an image when the attachment is one', () => {
+  const result = parse(
+    issue(
+      '<td>Unable to embed resource: shot.png of type image/png</td>',
+      {
+        attachment: [
+          {
+            id: 323374,
+            filename: 'shot.png',
+            mimeType: 'image/png',
+            content: '/rest/api/3/attachment/content/323374',
+          },
+        ],
+      }
+    )
+  );
+
+  assert.doesNotMatch(result.html, /Unable to embed resource/);
+  assert.match(result.html, /<img[^>]*src="[^"]*\/attachment\/content\/323374"/);
+});
+
+test('honours includeVideo=false for "Unable to embed resource" prose', () => {
+  const result = parse(issue(UNEMBEDDABLE_ROW, { attachment: VIDEO_ATTACHMENT }), {
+    includeVideo: false,
+  });
+
+  assert.doesNotMatch(result.html, /Unable to embed resource/);
+  assert.doesNotMatch(result.html, /<video\b/);
+  assert.match(result.html, /fishhook-video-placeholder/);
+});
+
+test('unescapes the filename before matching an unembeddable resource', () => {
+  const result = parse(
+    issue('<td>Unable to embed resource: a&amp;b.mp4 of type video/mp4</td>', {
+      attachment: [
+        {
+          id: 999,
+          filename: 'a&b.mp4',
+          mimeType: 'video/mp4',
+          content: '/rest/api/3/attachment/content/999',
+        },
+      ],
+    })
+  );
+
+  assert.match(result.html, /<video\b/);
+  assert.match(result.html, /content\/999/);
+});
+
+test('falls back to a placeholder when the unembeddable resource has no attachment', () => {
+  const result = parse(issue(UNEMBEDDABLE_ROW));
+
+  assert.doesNotMatch(result.html, /Unable to embed resource/);
+  assert.doesNotMatch(result.html, /<video\b/);
+  assert.match(result.html, /fishhook-media-placeholder/);
+  assert.match(result.html, /파일상세분석요청\.mp4/);
+});
+
+test('leaves unrelated prose that merely mentions embedding alone', () => {
+  const result = parse(issue('<p>Unable to embed resource in the console log</p>'));
+
+  assert.match(result.html, /Unable to embed resource in the console log/);
+  assert.doesNotMatch(result.html, /fishhook-media-placeholder/);
+});
+
+// Jira wraps the sentence in its generic error span. Replacing only the inner
+// text left `<span class="error"><video></video></span>`, and the renderer's
+// span.error cleanup — which reads textContent and finds it empty — swapped the
+// whole span for the literal word `media`, deleting the player.
+test('replaces the whole error span, not just the sentence inside it', () => {
+  const result = parse(
+    issue(
+      '<td class="confluenceTd"><span class="error">Unable to embed resource: ' +
+        'A리눅스_파일상세분석요청.mp4 of type video/mp4</span></td>',
+      { attachment: VIDEO_ATTACHMENT }
+    )
+  );
+
+  assert.doesNotMatch(result.html, /Unable to embed resource/);
+  assert.doesNotMatch(result.html, /class="error"/);
+  assert.match(result.html, /<video\b[^>]*controls/);
+  assert.match(result.html, /content\/323486/);
+});
+
+test('replaces the error span even when the attachment is missing', () => {
+  const result = parse(
+    issue(
+      '<td><span class="error">Unable to embed resource: gone.mp4 of type video/mp4</span></td>'
+    )
+  );
+
+  assert.doesNotMatch(result.html, /class="error"/);
+  assert.match(result.html, /fishhook-media-placeholder/);
+  assert.match(result.html, /gone\.mp4/);
+});
+
+test('replaces the error span with [VIDEO] when includeVideo is false', () => {
+  const result = parse(
+    issue(
+      '<td><span class="error">Unable to embed resource: A리눅스_파일상세분석요청.mp4 of type video/mp4</span></td>',
+      { attachment: VIDEO_ATTACHMENT }
+    ),
+    { includeVideo: false }
+  );
+
+  assert.doesNotMatch(result.html, /class="error"/);
+  assert.doesNotMatch(result.html, /<video\b/);
+  assert.match(result.html, /fishhook-video-placeholder/);
+});
+
+test('leaves an unrelated error span untouched', () => {
+  const result = parse(issue('<p><span class="error">[snmp0-]</span></p>'));
+
+  assert.match(result.html, /\[snmp0-\]/);
+  assert.doesNotMatch(result.html, /fishhook-media-placeholder/);
+});
+
+// The ADF `media` node wins the descriptor, but a video's node usually carries no
+// `alt` - the card's `data-file-name` is the only filename available. Taking the
+// ADF node whole discarded it and produced `[media: clip.mp4]` next to a
+// perfectly matchable attachment.
+test('falls back to the card filename when the ADF media node has no alt', () => {
+  const result = parse(
+    issue(mediaCardHtml({ mime: 'video/mp4', name: 'clip.mp4' }), {
+      attachment: [
+        {
+          id: 307963,
+          filename: 'clip.mp4',
+          mimeType: 'video/mp4',
+          content: '/rest/api/3/attachment/content/307963',
+        },
+      ],
+      adfContent: [
+        {
+          type: 'mediaSingle',
+          content: [
+            { type: 'media', attrs: { id: MEDIA_UUID, type: 'file', collection: 'attachment' } },
+          ],
+        },
+      ],
+    })
+  );
+
+  assert.match(result.html, /<video\b/);
+  assert.match(result.html, /content\/307963/);
+  assert.doesNotMatch(result.html, /fishhook-media-placeholder/);
+});
+
+test('prefers the ADF alt over the card filename when both exist', () => {
+  const result = parse(
+    issue(mediaCardHtml({ name: 'card-name.png' }), {
+      attachment: [
+        {
+          id: 307964,
+          filename: 'adf-name.png',
+          mimeType: 'image/png',
+          content: '/rest/api/3/attachment/content/307964',
+        },
+      ],
+      adfContent: [
+        {
+          type: 'mediaSingle',
+          content: [
+            {
+              type: 'media',
+              attrs: { id: MEDIA_UUID, type: 'file', collection: 'attachment', alt: 'adf-name.png' },
+            },
+          ],
+        },
+      ],
+    })
+  );
+
+  assert.match(result.html, /content\/307964/);
+});

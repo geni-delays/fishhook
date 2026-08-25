@@ -199,6 +199,13 @@
     doc.querySelectorAll('[data-testid="media-badges"], table button').forEach((el) => el.remove());
     doc.querySelectorAll('span.error').forEach((el) => {
       if (el.closest('[data-fishhook-media-url], .fishhook-media-placeholder')) return;
+      // `closest` only walks up. When background resolved the media *inside* the
+      // error span, the span's textContent is empty and the fallback label below
+      // would replace the resolved <video>/<img> with the literal word `media`.
+      if (el.querySelector('[data-fishhook-media-url], .fishhook-media-placeholder, video, img, a')) {
+        el.replaceWith(...el.childNodes);
+        return;
+      }
       const label = (el.textContent || 'media').trim() || 'media';
       if (!isUnresolvedJiraMediaError(label)) {
         el.replaceWith(doc.createTextNode(label));

@@ -362,13 +362,30 @@ function upgradeMediaCdnUrl(src) {
   }
 }
 
-function renderMediaCardHtml(card, block, mediaById, attachments, jiraBaseUrl, mediaOptions) {
-  const media = mediaById.get(card.id) || {
-    id: card.id,
-    alt: card.alt,
-    collection: card.collection,
-    mediaType: card.mediaType,
+// The ADF node and the card describe the same file, and each carries fields the
+// other may be missing - a video's ADF `media` node usually has no `alt`, while
+// the card always names the file in `data-file-name`. Taking the ADF node whole
+// threw that filename away and left a `[media: ...]` placeholder next to a
+// perfectly matchable attachment, so merge instead of choosing.
+function mergeCardWithAdfMedia(card, adfMedia) {
+  if (!adfMedia) {
+    return {
+      id: card.id,
+      alt: card.alt,
+      collection: card.collection,
+      mediaType: card.mediaType,
+    };
+  }
+  return {
+    ...adfMedia,
+    alt: adfMedia.alt || card.alt || '',
+    collection: adfMedia.collection || card.collection || '',
+    mediaType: adfMedia.mediaType || card.mediaType || 'file',
   };
+}
+
+function renderMediaCardHtml(card, block, mediaById, attachments, jiraBaseUrl, mediaOptions) {
+  const media = mergeCardWithAdfMedia(card, mediaById.get(card.id));
   const attachment = matchMediaToAttachment(media, attachments);
   if (attachment) return createMediaElementHtml(attachment, jiraBaseUrl, mediaOptions);
 
@@ -388,6 +405,59 @@ function renderMediaCardHtml(card, block, mediaById, attachments, jiraBaseUrl, m
     );
   }
   return `<span class="fishhook-media-placeholder">[media: ${label}]</span>`;
+}
+
+// Inside a table cell (and other spots its converter gives up on) Jira does not
+// emit an error span or a media card for an attachment - it writes the failure as
+// plain prose: `Unable to embed resource: clip.mp4 of type video/mp4`. Nothing
+// else in this pipeline matches that shape, so the sentence survives into the
+// panel while the attachment list happily shows the same file.
+const UNEMBEDDABLE_RESOURCE_RE =
+  /Unable to embed resource:\s*([^<>]+?)\s+of type\s+([\w.+-]+\/[\w.+-]+)/gi;
+
+// Jira usually wraps that sentence in its generic error span. Replacing only the
+// text leaves `<span class="error"><video></video></span>`, and the renderer's
+// span.error cleanup then reads the span's (now empty) textContent and swaps the
+// whole thing for the literal word `media` - taking the player with it.
+const UNEMBEDDABLE_SPAN_RE =
+  /<span\s+class="error"\s*>\s*Unable to embed resource:\s*([^<>]+?)\s+of type\s+([\w.+-]+\/[\w.+-]+)\s*<\/span>/gi;
+
+function unescapeHtmlText(text) {
+  return String(text || '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&');
+}
+
+function unembeddableResourceHtml(rawName, mime, attachments, jiraBaseUrl, mediaOptions) {
+  const filename = unescapeHtmlText(rawName).trim();
+  const attachment = findAttachmentByFilename(filename, attachments);
+  if (attachment) {
+    const media = createMediaElementHtml(attachment, jiraBaseUrl, mediaOptions);
+    if (media) return media;
+  }
+
+  if (String(mime).toLowerCase().startsWith('video/') && mediaOptions.includeVideo === false) {
+    return createVideoPlaceholderHtml();
+  }
+  return `<span class="fishhook-media-placeholder">[media: ${escapeHtml(filename || mime)}]</span>`;
+}
+
+function replaceUnembeddableResources(html, attachments, jiraBaseUrl, mediaOptions = {}) {
+  const out = String(html || '');
+  if (!/Unable to embed resource:/i.test(out)) return out;
+
+  // Wrapped form first, so the error span goes away with the sentence it holds.
+  return out
+    .replace(UNEMBEDDABLE_SPAN_RE, (match, rawName, mime) =>
+      unembeddableResourceHtml(rawName, mime, attachments, jiraBaseUrl, mediaOptions) || match
+    )
+    .replace(UNEMBEDDABLE_RESOURCE_RE, (match, rawName, mime) =>
+      unembeddableResourceHtml(rawName, mime, attachments, jiraBaseUrl, mediaOptions) || match
+    );
 }
 
 // Cloud's renderedFields wraps each inline image in a Media Services card:
@@ -447,6 +517,7 @@ function resolveMediaInHtml(html, adf, attachments, jiraBaseUrl, mediaOptions = 
   let out = upgradeThumbnailUrlsInHtml(html, attachments, jiraBaseUrl);
   out = absolutizeAttachmentUrls(out, jiraBaseUrl);
   out = replaceMediaCardsInHtml(out, adf, attachments, jiraBaseUrl, mediaOptions);
+  out = replaceUnembeddableResources(out, attachments, jiraBaseUrl, mediaOptions);
   out = tagMediaElementsForHydration(out, mediaOptions);
 
   const mediaNodes = walkAdfMediaNodes(adf?.type === 'doc' ? adf : adf);

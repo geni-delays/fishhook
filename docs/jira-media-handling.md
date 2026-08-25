@@ -94,6 +94,7 @@ ADF media.attrs.alt : 위협 관리 기본 정보 변경 후.png
 ### HTML 후처리
 
 - `<span class="error">[^uuid]</span>` (`^` + media id 패턴) → 매칭된 첨부파일 MIME에 따라 `<video>`, `<img>`, `<a>` 또는 placeholder
+- `Unable to embed resource: {파일명} of type {mime}` 평문 → 파일명으로 매칭한 첨부파일의 `<video>`/`<img>`/`<a>` 또는 placeholder (아래 참고)
 - `^` 패턴이 없는 `<span class="error">`(예: `[snmp0-]`) → 미디어로 취급하지 않음; background·renderer 모두 원문 텍스트 유지
 - `/rest/api/.../attachment/content/...` 상대 URL → `{jiraBaseUrl}` 절대 URL
 - 기존 `<video>` / `<img>` src → `data-fishhook-media-url` 속성 추가
@@ -144,19 +145,76 @@ Jira는 Description 인라인 이미지를 **두 가지 축소 형태**로 내�
 | 매칭 실패 (동영상) | `includeVideo: false` → `[VIDEO]`, 그 외 `[media: 파일명]` |
 | `data-id` 없음 | 카드 유지 |
 
-매칭 키는 ADF `media` 노드(`data-id` = `media.attrs.id`)를 우선 쓰고, ADF에 없으면 카드 속성(`data-alt` → `data-file-name`, `data-collection`, `data-type`)으로 descriptor를 만들어 `matchMediaToAttachment`에 넘긴다.
+매칭 키는 ADF `media` 노드(`data-id` = `media.attrs.id`)와 카드 속성(`data-alt` → `data-file-name`, `data-collection`, `data-type`)을 **합쳐서** descriptor를 만들어 `matchMediaToAttachment`에 넘긴다(`mergeCardWithAdfMedia`).
+
+ADF 노드를 통째로 쓰면 안 된다. 동영상의 ADF `media` 노드에는 보통 `alt`가 없고,
+파일명은 카드의 `data-file-name`에만 있다. 노드를 그대로 쓰면 그 파일명이 버려져
+**매칭 가능한 첨부파일이 있는데도 `[media: …]` placeholder**가 뜬다.
+`alt`·`collection`·`mediaType`은 ADF 값이 있으면 그것을, 없으면 카드 값을 쓴다.
 
 카드를 제거하면 본문 텍스트에서 `Open image (17).png`, `10 Jul 2026, 02:41 PM` 같은 카드 UI 문구도 함께 사라진다.
 
 `resolveMediaInHtml` 실행 순서:
 
 ```text
-upgradeThumbnailUrlsInHtml   # 썸네일 → content URL
-absolutizeAttachmentUrls     # 상대 URL → 절대 URL
-replaceMediaCardsInHtml      # media card → 원본 <img>
-tagMediaElementsForHydration # data-fishhook-media-url 부착
-error span 치환              # [^uuid] → 미디어
+upgradeThumbnailUrlsInHtml     # 썸네일 → content URL
+absolutizeAttachmentUrls       # 상대 URL → 절대 URL
+replaceMediaCardsInHtml        # media card → 원본 <img>
+replaceUnembeddableResources   # "Unable to embed resource: …" → 미디어
+tagMediaElementsForHydration   # data-fishhook-media-url 부착
+error span 치환                # [^uuid] → 미디어
 ```
+
+### 표 셀 안의 미디어 — "Unable to embed resource"
+
+표 셀처럼 Jira의 HTML 변환기가 포기하는 위치에서는 error span도, media card도,
+`<video>`도 나오지 않는다. 실패가 **평문 한 줄**로 온다.
+
+```html
+<td class="confluenceTd"><span class="error">Unable to embed resource: A리눅스_파일상세분석요청.mp4 of type video/mp4</span></td>
+```
+
+`<span class="error">` 없이 평문만 오는 형태도 있어 두 가지를 모두 처리한다.
+
+`^uuid` 패턴이 없으니 error span 경로에 걸리지 않고, `data-node-type="media"`가
+없으니 카드 경로에도 걸리지 않는다. 그대로 두면 첨부파일 목록에는 파일이 보이는데
+본문에는 이 문장만 남는다.
+
+`replaceUnembeddableResources`가 이 문구를 잡아 파일명으로 첨부파일을 찾는다.
+
+| 상황 | 결과 |
+|------|------|
+| 파일명 매칭 성공 | `createMediaElementHtml` → error-span 경로와 동일한 `<video>` / `<img>` / `<a>` |
+| 매칭 실패 (동영상) + `includeVideo: false` | `[VIDEO]` |
+| 그 외 매칭 실패 | `[media: 파일명]` |
+
+- 파일명은 rendered HTML에서 이스케이프돼 오므로(`a&amp;b.mp4`) 매칭 전에 되돌린다.
+- 매칭은 `findAttachmentByFilename`을 쓴다 — UUID 접미사를 제거한 후보가 정확히 1개일 때만
+  잡으므로 "변경 전/변경 후" 표에서 엉뚱한 파일을 붙이지 않는다.
+- MIME은 문구에 들어 있지만 매칭된 첨부파일의 MIME을 신뢰한다. 문구의 MIME은
+  매칭 실패 시 placeholder 종류를 고르는 데만 쓴다.
+- `Unable to embed resource in the console log`처럼 `of type {mime}`이 따라오지 않는
+  문장은 건드리지 않는다.
+
+#### error span은 통째로 걷어낸다
+
+`<span class="error">`로 감싸 온 경우 **안쪽 텍스트만** 바꾸면 안 된다.
+
+```html
+<span class="error"><video ...></video></span>   <!-- 이렇게 남으면 안 된다 -->
+```
+
+`description-renderer.js`의 `normalizeMedia`는 `span.error`를 순회하며
+`el.textContent`로 라벨을 만드는데, `<video>`는 텍스트가 없어 라벨이 빈 문자열이 되고
+`(el.textContent || 'media')` 폴백이 걸린다. 결과는 `^uuid` 패턴이 아니므로
+**span 전체가 `media`라는 평문으로 치환되고 플레이어가 사라진다.**
+
+- `background.js`: `UNEMBEDDABLE_SPAN_RE`로 감싼 형태를 **먼저** 치환해 span까지 없앤다.
+  그 다음 평문 형태를 치환한다.
+- `content/description-renderer.js`: `span.error` 안에 이미 해석된 미디어가 있으면
+  (`querySelector('[data-fishhook-media-url], .fishhook-media-placeholder, video, img, a')`)
+  라벨로 치환하지 않고 자식만 남기고 span을 벗긴다. `el.closest()`는 위로만 올라가므로
+  자식에 있는 미디어를 못 잡는다 — 이 가드가 없으면 같은 함정을 다른 경로에서 또 밟는다.
 
 ### fetch 옵션: `includeVideo`
 
@@ -347,6 +405,11 @@ content/desc-panel.css         # 미리보기 패널 이미지 max-width / max-h
 - [ ] Objectives: 이미지 첨부 이슈 → 이미지 표시
 - [ ] Objectives / 미리보기 패널: 이미지 클릭 → 전체화면 확대, Esc/배경/×로 닫기
 - [ ] 미리보기 패널: 동영상 첨부 이슈 → `[VIDEO]`만 표시, 재생 없음
+- [ ] 표 셀 안에 동영상이 들어간 이슈 → Objectives에서 `Unable to embed resource: …` 문장이
+      아니라 `<video controls>` 재생, 미리보기 패널에서는 `[VIDEO]`
+- [ ] 같은 이슈에서 셀에 `media`라는 평문만 남지 않는지 (error span 통째 치환 회귀)
+- [ ] Cloud 에디터로 올린 동영상(media card, ADF에 `alt` 없음) → `[media: 파일명]`이 아니라
+      `<video controls>` 재생
 - [ ] 미리보기 패널: 이미지 첨부 이슈 → 이미지 표시 (썸네일 크기가 아닌 원본, 최대 높이 420px)
 - [ ] Cloud 에디터 이미지(media card) 이슈 → 카드 UI 문구·다운로드 버튼 없이 이미지만 크게 표시
 - [ ] Jira 미로그인 → 동영상 fetch 실패, 이미지 깨짐 가능, 본문 텍스트는 표시
