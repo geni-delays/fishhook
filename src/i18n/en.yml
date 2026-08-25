@@ -45,6 +45,9 @@ options:
   objectivesButton:
     label: Objectives button
     enable: Show Jira load button next to Fisheye Objectives
+  autoLoadObjectives:
+    label: Automatic Jira rendering
+    enable: Show Jira content in Objectives automatically, without clicking the button
   descPanelFab:
     label: Description preview button
     enable: Show Description preview button (📖) at the bottom-right of Fisheye
@@ -58,6 +61,8 @@ toast:
   saveFailed: Could not save settings.
   objectivesButtonEnabled: The Objectives load button is now shown.
   objectivesButtonDisabled: The Objectives load button is now hidden.
+  autoLoadObjectivesEnabled: Jira content now loads automatically on Fisheye review pages.
+  autoLoadObjectivesDisabled: Jira content no longer loads automatically.
   descPanelFabEnabled: The Description preview button is now shown.
   descPanelFabDisabled: The Description preview button is now hidden.
   close: Close

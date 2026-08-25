@@ -168,6 +168,26 @@ fishhook.showObjectivesButton
 
 변경 즉시 저장하고, 열려 있는 Fisheye 탭의 content script가 버튼을 추가/제거한다.
 
+### Jira 자동 렌더링
+
+역할:
+
+- Fisheye 리뷰 페이지를 열면 아이콘 버튼을 누르지 않아도 Objectives에 Jira 내용을
+  표시할지 정한다.
+- 기본값은 **끔**이다.
+- Objectives 버튼 표시 설정과 독립이다. 버튼을 숨겨도 자동 렌더링은 동작한다.
+
+저장 키:
+
+```text
+fishhook.autoLoadObjectives
+```
+
+변경 즉시 저장하고 토스트로 알린다. 이미 열려 있는 Fisheye 탭은 토글을 켠 시점에
+바로 자동 렌더링을 시도한다. 동작 규칙은
+[objectives-icon-button-design.md](./objectives-icon-button-design.md)의
+`자동 렌더링 (옵션)` 절을 참고한다.
+
 ### Description 미리보기 버튼(FAB) 표시
 
 역할:
@@ -376,5 +396,7 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - [ ] `localhost` 입력 → 허용
 - [ ] 언어를 한국어/영어로 변경 → 페이지 문구 즉시 변경 + 토스트
 - [ ] Objectives 버튼 토글 끔 → 열려 있는 Fisheye 탭에서 아이콘 버튼 사라짐
+- [ ] Jira 자동 렌더링 토글 기본값 꺼짐 + 토글 시 토스트 표시
+- [ ] 자동 렌더링 토글 켬 → 열려 있는 Fisheye 리뷰 탭에서 바로 Jira 내용 주입
 - [ ] 미리보기 FAB 토글 켬 → Fisheye 우하단에 📖 버튼 표시
 - [ ] FAB 꺼진 상태에서도 툴바 팝업으로 미리보기 열림

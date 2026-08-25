@@ -276,6 +276,33 @@ current: https://jira.<domain>.com/browse/KEY-123
 console.info("[fishhook][fisheye]", "Configured Fisheye page matched, but the Objectives heading/area was not found.", ...)
 ```
 
+## 자동 렌더링 (옵션)
+
+버튼을 누르지 않아도 Objectives에 Jira 내용을 표시하는 옵션이다. 환경설정의
+**Jira 자동 렌더링** 토글로 켠다.
+
+```text
+fishhook.autoLoadObjectives   # 기본값 false
+```
+
+동작 규칙:
+
+- 활성 조건은 아이콘 버튼과 같다 (저장된 Fisheye origin + `/cru/` 페이지).
+- **아이콘 버튼 표시 여부와 무관하다.** `fishhook.showObjectivesButton`이 꺼져 있어도
+  자동 렌더링은 동작한다.
+- Objectives 영역(`#objectives-markup`)이 늦게 렌더되는 화면이 있어서, 찾을 때까지
+  0.5초 간격으로 최대 40회(약 20초) 재시도한 뒤 포기한다.
+- 페이지당 **한 번만** 실행한다. 자동 렌더링 후 `원본 보기`로 되돌리면 다시 주입하지
+  않는다. 사용자가 먼저 아이콘 버튼을 눌러 주입했으면 자동 렌더링은 건너뛴다.
+- 자동 렌더링이 조용히 넘어가는 경우 (토스트 없이 `console.info` 로그만 남긴다):
+  - Jira 경로 미설정
+  - 화면에서 Jira 이슈 키를 찾지 못함
+
+  리뷰를 열 때마다 같은 토스트가 뜨는 것을 막기 위한 예외다. fetch 실패(미로그인,
+  네트워크 오류)는 아이콘 버튼과 같이 토스트로 알린다.
+- 토글을 끄면 이후 페이지에서 자동 렌더링을 하지 않는다. 이미 주입된 화면은
+  그대로 두고, 새로고침하면 원본으로 돌아간다.
+
 ## 구현 파일
 
 ```text
@@ -394,4 +421,11 @@ content/desc-panel.css
 - [ ] Description 패널 헤더의 이슈 키 클릭 → 새 탭으로 Jira 이슈 열림
 - [ ] 패널이 불러오는 중 / 실패 상태일 때는 헤더 문구가 링크가 아니다
 - [ ] 패널 하단에 초록색 Jira 버튼 영역이 남아 있지 않다
+- [ ] `Jira 자동 렌더링` 기본값 꺼짐 → 리뷰 페이지를 열어도 Objectives가 그대로다
+- [ ] 토글 켬 후 리뷰 페이지 새로고침 → 클릭 없이 Jira 내용이 표시된다
+- [ ] 자동 렌더링된 화면에서 `원본 보기` → 원본 복원, 다시 주입되지 않는다
+- [ ] Objectives 버튼 토글을 끈 상태에서도 자동 렌더링은 동작한다
+- [ ] Jira 경로 미설정 / 이슈 키 없는 리뷰 → 토스트 없이 console.info 로그만 남는다
+- [ ] Jira 미로그인 상태 → 자동 렌더링에서도 로그인 안내 토스트가 뜬다
+- [ ] Fisheye가 아닌 페이지 → 자동 렌더링 시도 없음
 - [ ] 새로고침 → 원본 Objectives (서버에 저장되지 않음)

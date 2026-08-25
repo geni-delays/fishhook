@@ -12,6 +12,11 @@
   const FISHEYE_URL_STORAGE_KEY = 'fishhook.fisheyeBaseUrl';
   const SHOW_OBJECTIVES_BUTTON_KEY = 'fishhook.showObjectivesButton';
   const SHOW_DESC_PANEL_FAB_KEY = 'fishhook.showDescriptionPanelFab';
+  const AUTO_LOAD_OBJECTIVES_KEY = 'fishhook.autoLoadObjectives';
+  // The Objectives markup can land after document_idle on slower reviews, so the
+  // auto load keeps looking for a while instead of giving up on the first miss.
+  const AUTO_LOAD_RETRY_MS = 500;
+  const AUTO_LOAD_MAX_ATTEMPTS = 40;
   const DESC_FAB_ID = 'fishhook-desc-fab';
   const DESC_FAB_CLASS = 'fishhook-desc-fab';
   const DESC_FAB_ICON = '📖';
@@ -28,6 +33,10 @@
   let objectivesObserver = null;
   let objectivesRetryTimer = null;
   let objectivesInjectTimer = null;
+  let objectivesAutoLoadEnabled = false;
+  let autoLoadStarted = false;
+  let autoLoadDone = false;
+  let autoLoadRetryTimer = null;
 
   const messages = {
     ko: {
@@ -218,6 +227,16 @@
     } catch (error) {
       console.warn(LOG, 'Failed to read Objectives button setting.', error);
       return true;
+    }
+  }
+
+  async function getAutoLoadObjectives() {
+    try {
+      const data = await chrome.storage.sync.get(AUTO_LOAD_OBJECTIVES_KEY);
+      return data[AUTO_LOAD_OBJECTIVES_KEY] === true;
+    } catch (error) {
+      console.warn(LOG, 'Failed to read Objectives auto load setting.', error);
+      return false;
     }
   }
 
@@ -736,18 +755,29 @@
     injectDescFab();
   }
 
-  async function loadJiraIntoObjectives(button) {
+  async function loadJiraIntoObjectives(options = {}) {
+    // The auto load runs on every eligible page, so a missing setup is logged
+    // instead of raising the same toast on each review the user opens.
+    const quiet = options.auto === true;
     await refreshActiveLanguage();
     hideDescriptionPanel();
 
     const jiraBaseUrl = await getConfiguredJiraBaseUrl();
     if (!jiraBaseUrl) {
+      if (quiet) {
+        console.info(LOG, 'Auto load skipped: Jira URL is not configured.');
+        return;
+      }
       showToast(t('jiraUrlRequired'), 'error');
       return;
     }
 
     const issueKey = extractIssueKeyFromPage();
     if (!issueKey) {
+      if (quiet) {
+        console.info(LOG, 'Auto load skipped: no Jira issue key on this page.');
+        return;
+      }
       showToast(t('issueKeyNotFound'), 'error');
       return;
     }
@@ -763,6 +793,49 @@
       return;
     }
     showObjectivesContent(result, issueKey, result.issueUrl || issueUrl);
+  }
+
+  function stopObjectivesAutoLoad() {
+    if (autoLoadRetryTimer) {
+      window.clearInterval(autoLoadRetryTimer);
+      autoLoadRetryTimer = null;
+    }
+    autoLoadStarted = false;
+  }
+
+  // Resolves true once there is nothing left to wait for: the content was
+  // injected, or the user already loaded it by hand.
+  async function autoLoadObjectivesOnce() {
+    if (autoLoadDone || objectivesInjected) return true;
+    if (!findObjectivesMarkup()) return false;
+    autoLoadDone = true;
+    await loadJiraIntoObjectives({ auto: true });
+    return true;
+  }
+
+  function startObjectivesAutoLoad() {
+    if (!objectivesAutoLoadEnabled || autoLoadDone || autoLoadStarted) return;
+    autoLoadStarted = true;
+
+    let attempts = 0;
+    autoLoadObjectivesOnce().then((done) => {
+      if (done || !objectivesAutoLoadEnabled) {
+        stopObjectivesAutoLoad();
+        return;
+      }
+      autoLoadRetryTimer = window.setInterval(() => {
+        if (!objectivesAutoLoadEnabled) {
+          stopObjectivesAutoLoad();
+          return;
+        }
+        attempts += 1;
+        autoLoadObjectivesOnce().then((finished) => {
+          if (finished || attempts >= AUTO_LOAD_MAX_ATTEMPTS) {
+            stopObjectivesAutoLoad();
+          }
+        });
+      }, AUTO_LOAD_RETRY_MS);
+    });
   }
 
   function setButtonBusy(button, busy) {
@@ -810,7 +883,7 @@
       if (button.getAttribute('aria-busy') === 'true') return;
       setButtonBusy(button, true);
       try {
-        await loadJiraIntoObjectives(button);
+        await loadJiraIntoObjectives();
       } finally {
         setButtonBusy(button, false);
       }
@@ -899,12 +972,22 @@
     }
   }
 
+  function syncObjectivesAutoLoad(fisheyeBaseUrl) {
+    if (!objectivesAutoLoadEnabled || !isPageEligible(fisheyeBaseUrl)) {
+      stopObjectivesAutoLoad();
+      return;
+    }
+    startObjectivesAutoLoad();
+  }
+
   async function initObjectivesButtonFeature() {
     await refreshActiveLanguage();
 
     const fisheyeBaseUrl = await getConfiguredFisheyeBaseUrl();
     objectivesLoadEnabled = await getShowObjectivesButton();
+    objectivesAutoLoadEnabled = await getAutoLoadObjectives();
     syncObjectivesButton(fisheyeBaseUrl);
+    syncObjectivesAutoLoad(fisheyeBaseUrl);
 
     if (!isExtensionContextValid()) return;
 
@@ -918,9 +1001,17 @@
         });
       }
 
+      if (changes[AUTO_LOAD_OBJECTIVES_KEY]) {
+        objectivesAutoLoadEnabled = changes[AUTO_LOAD_OBJECTIVES_KEY].newValue === true;
+        getConfiguredFisheyeBaseUrl().then((nextFisheyeBaseUrl) => {
+          syncObjectivesAutoLoad(nextFisheyeBaseUrl);
+        });
+      }
+
       if (changes[FISHEYE_URL_STORAGE_KEY]) {
         getConfiguredFisheyeBaseUrl().then((nextFisheyeBaseUrl) => {
           syncObjectivesButton(nextFisheyeBaseUrl);
+          syncObjectivesAutoLoad(nextFisheyeBaseUrl);
         });
       }
 
