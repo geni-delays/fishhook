@@ -58,15 +58,17 @@ node --test
 
 - 파일 상단에 `'use strict';`.
 - 로그 접두사: `[fishhook][background]`, `[fishhook][fisheye]` 등 `LOG` 상수로 통일.
-- 메시지 타입은 `FISHHOOK_` 접두사. 현재 존재하는 것은 셋뿐이다.
+- 메시지 타입은 `FISHHOOK_` 접두사. 현재 존재하는 것은 다섯뿐이다.
   | 타입 | 방향 | 용도 |
   |------|------|------|
-  | `FISHHOOK_FETCH_JIRA_CONTENT` | content → background | 이슈 본문/메타 fetch (`includeVideo` 옵션) |
+  | `FISHHOOK_FETCH_JIRA_CONTENT` | content/popup → background | 이슈 본문/메타 fetch (`includeVideo`, `includeMarkdown` 옵션) |
   | `FISHHOOK_FETCH_JIRA_ATTACHMENT` | content → background | 첨부파일 바이트 fetch (CORS 우회) |
 - **메시지 응답에 `ArrayBuffer`/`Blob`을 담지 않는다.** `chrome.runtime.sendMessage`는
   JSON 직렬화라서 `{}`로 뭉개진다. 바이너리는 base64 문자열로 건넨다
   ([jira-media-handling.md](docs/jira-media-handling.md) 참고).
   | `FISHHOOK_SHOW_DESCRIPTION_PREVIEW` | popup → content | 미리보기 패널 열기 |
+  | `FISHHOOK_GET_ISSUE_KEY` | popup → content | 현재 화면의 이슈 키/제목 조회 (복사 기능) |
+  | `FISHHOOK_SHOW_TOAST` | popup → content | 페이지 위에 토스트 표시 (복사 완료 알림) |
 - storage 키는 `fishhook.` 접두사 (`chrome.storage.local`).
 - 사용자 노출 문구를 코드에 하드코딩하지 않는다. i18n 키를 쓴다.
 

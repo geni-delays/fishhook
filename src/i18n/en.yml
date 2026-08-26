@@ -5,8 +5,13 @@ extension:
 popup:
   openOptions: Open settings
   showDescription: Description preview
+  copyIssue: Copy issue as Markdown
+  copied: Copied
+  copiedToast: The issue content was copied to the clipboard as Markdown.
   errors:
     noTab: Could not find the active tab. Try again in a moment.
+    copyUnsupportedPage: Open a Fisheye review page (/cru/) or a Jira issue page, then try again.
+    copyFailed: Could not write to the clipboard. Try again.
     unsupportedPage: This works only on Fisheye /cru/ review pages. Open a Fisheye tab and try again.
     connectionFailed: |-
       Could not attach the extension script to this tab.
@@ -81,3 +86,10 @@ objectives:
   issueKeyNotFound: Could not find a Jira issue key on this Fisheye page.
   targetNotFound: Could not find the Objectives area.
   loadFailed: Could not load Jira content.
+
+copy:
+  issueType: Type
+  status: Status
+  fixVersions: Fix versions
+  affectsVersions: Affects versions
+  noDescription: (no description)

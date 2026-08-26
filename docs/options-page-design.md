@@ -362,7 +362,7 @@ toast.descPanelFab{Enabled,Disabled}
 options/options.html   # 폼, 토글 카드, 언어 카드, 토스트 루트
 options/options.js     # 로드/검증/저장, 토글 즉시 저장, i18n 적용
 options/options.css
-popup/popup.html       # 툴바 팝업 (미리보기 열기 / 환경설정 열기)
+popup/popup.html       # 툴바 팝업 (미리보기 열기 / 이슈 내용 Markdown 복사 / 환경설정 열기)
 popup/popup.js
 popup/popup.css
 src/i18n/i18n.js       # 언어 결정 + 메시지
@@ -400,3 +400,5 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - [ ] 자동 렌더링 토글 켬 → 열려 있는 Fisheye 리뷰 탭에서 바로 Jira 내용 주입
 - [ ] 미리보기 FAB 토글 켬 → Fisheye 우하단에 📖 버튼 표시
 - [ ] FAB 꺼진 상태에서도 툴바 팝업으로 미리보기 열림
+- [ ] 팝업에 `이슈 내용 Markdown 복사` 항목이 보인다 (동작은
+      [issue-markdown-copy.md](./issue-markdown-copy.md) 체크리스트)

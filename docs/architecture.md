@@ -21,6 +21,7 @@ Fisheye 리뷰 페이지 (/cru/...)
     -> renderedFields.description 후처리 (sanitize -> 미디어 해석 -> ADF 폴백)
     -> { ok, html/text, issueTitle, issueType, status, fixVersions, affectsVersions,
          attachments }
+    -> includeMarkdown: true 이면 markdown(본문)도 함께 — 툴바 팝업의 복사 기능
 
   content/description-renderer.js  -> 코드블록/인라인 코드/placeholder 보정
   content/media-loader.js          -> <video> hydration (background 경유 blob URL)
@@ -54,9 +55,11 @@ API 버전은 `3` → `2` → `latest` 순으로 시도한다. Cloud와 Server/D
 
 | 타입 | 방향 | 필드 |
 |------|------|------|
-| `FISHHOOK_FETCH_JIRA_CONTENT` | content → background | `issueKey`, `includeVideo` |
+| `FISHHOOK_FETCH_JIRA_CONTENT` | content/popup → background | `issueKey`, `includeVideo`, `includeMarkdown` |
 | `FISHHOOK_FETCH_JIRA_ATTACHMENT` | content → background | `url` → `{ ok, base64, contentType }` |
 | `FISHHOOK_SHOW_DESCRIPTION_PREVIEW` | popup → content | — |
+| `FISHHOOK_GET_ISSUE_KEY` | popup → content | — → `{ ok, issueKey, issueTitle }` |
+| `FISHHOOK_SHOW_TOAST` | popup → content | `message`, `kind` |
 
 fetch 실패 코드: `INVALID_ISSUE_KEY`, `JIRA_URL_NOT_CONFIGURED`,
 `JIRA_LOGIN_REQUIRED`, `DESCRIPTION_NOT_FOUND`.
@@ -79,6 +82,9 @@ renderedFields.description
   -> restoreAdfTableWidths         # 모든 표에 ADF 열 폭을 <colgroup>으로 복원
   -> (본문이 비면) ADF 평문 폴백
 ```
+
+클립보드 복사는 이 파이프라인을 타지 않는다. `src/adf-markdown.js`가 같은 ADF를
+Markdown으로 따로 그린다 — [issue-markdown-copy.md](./issue-markdown-copy.md).
 
 이후 content script의 `description-renderer.js`가 코드 블록을 Fisheye 스타일
 code panel로 바꾸고, 인라인 코드(`` ` ``, `{{}}`, `<tt>`)를 통일하고,
@@ -129,6 +135,8 @@ node --test
 | `test/attachment-transfer.test.js` | 첨부 바이트의 base64 왕복 (메시지 경계 JSON 직렬화) |
 | `test/media-images.test.js` | 썸네일 승격, media card 치환, `includeVideo` |
 | `test/issue-versions.test.js` | fixVersions / affectsVersions / issueType / status 파싱 |
+| `test/adf-markdown.test.js` | ADF → Markdown (병합 셀 펼침, 코드 펜스, media 자리표시자, 머리말 조립) |
+| `test/issue-key.test.js` | Jira 탭 URL → 이슈 키, origin 비교 |
 | `test/issue-meta.test.js` | 이슈 메타 줄 HTML 빌더 (타입·상태 lozenge·버전 태그, 이스케이프) |
 
 UI(Objectives 주입, 패널, 라이트박스)는 자동 테스트가 없다. 각 문서 하단의

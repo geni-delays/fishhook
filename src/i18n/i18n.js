@@ -12,7 +12,13 @@
       'extension.description': 'Show Jira content inside Fisheye.',
       'popup.openOptions': 'Open settings',
       'popup.showDescription': 'Description preview',
+      'popup.copyIssue': 'Copy issue as Markdown',
+      'popup.copied': 'Copied',
+      'popup.copiedToast': 'The issue content was copied to the clipboard as Markdown.',
       'popup.errors.noTab': 'Could not find the active tab. Try again in a moment.',
+      'popup.errors.copyUnsupportedPage':
+        'Open a Fisheye review page (/cru/) or a Jira issue page, then try again.',
+      'popup.errors.copyFailed': 'Could not write to the clipboard. Try again.',
       'popup.errors.unsupportedPage':
         'This works only on Fisheye /cru/ review pages. Open a Fisheye tab and try again.',
       'popup.errors.connectionFailed':
@@ -76,13 +82,24 @@
       'objectives.issueKeyNotFound': 'Could not find a Jira issue key on this Fisheye page.',
       'objectives.targetNotFound': 'Could not find the Objectives area.',
       'objectives.loadFailed': 'Could not load Jira content.',
+      'copy.issueType': 'Type',
+      'copy.status': 'Status',
+      'copy.fixVersions': 'Fix versions',
+      'copy.affectsVersions': 'Affects versions',
+      'copy.noDescription': '(no description)',
     },
     ko: {
       'extension.name': 'FishHook',
       'extension.description': 'Fisheye에서 Jira 내용을 보여줍니다.',
       'popup.openOptions': '환경설정 열기',
       'popup.showDescription': 'Description 미리보기',
+      'popup.copyIssue': '이슈 내용 Markdown 복사',
+      'popup.copied': '복사됨',
+      'popup.copiedToast': '이슈 내용이 Markdown 형태로 클립보드에 복사되었습니다.',
       'popup.errors.noTab': '활성 탭을 찾지 못했습니다. 잠시 후 다시 시도해 주세요.',
+      'popup.errors.copyUnsupportedPage':
+        'Fisheye 리뷰 페이지(/cru/) 또는 Jira 이슈 페이지에서 다시 시도해 주세요.',
+      'popup.errors.copyFailed': '클립보드에 쓰지 못했습니다. 다시 시도해 주세요.',
       'popup.errors.unsupportedPage':
         'Fisheye /cru/ 리뷰 페이지에서만 사용할 수 있습니다. Fisheye 탭을 연 뒤 다시 시도해 주세요.',
       'popup.errors.connectionFailed':
@@ -147,6 +164,11 @@
       'objectives.issueKeyNotFound': 'Fisheye 화면에서 Jira 이슈 키를 찾지 못했습니다.',
       'objectives.targetNotFound': 'Objectives 영역을 찾지 못했습니다.',
       'objectives.loadFailed': 'Jira 내용을 불러오지 못했습니다.',
+      'copy.issueType': '타입',
+      'copy.status': '상태',
+      'copy.fixVersions': 'Fix versions',
+      'copy.affectsVersions': 'Affects versions',
+      'copy.noDescription': '(본문 없음)',
     },
   };
 

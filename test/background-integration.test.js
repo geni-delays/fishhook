@@ -345,3 +345,37 @@ test('정상 렌더 결과는 ADF 재렌더로 바뀌지 않는다', () => {
   // 표는 자리표시자 복원 경로로 들어오고, 문단은 Jira가 준 HTML 그대로다.
   assert.match(result.html, /^<p>머리말<\/p>/);
 });
+
+test('includeMarkdown이 켜지면 응답에 Markdown 본문이 실린다', () => {
+  const result = parse(issue('<p>머리말</p>'), { includeMarkdown: true });
+
+  assert.ok(result.markdown, 'markdown should be present');
+  // 표 구조가 GFM으로 살아 있고, 병합 셀은 펼쳐진다.
+  assert.match(result.markdown, /^머리말$/m);
+  assert.match(result.markdown, /^\| 구분 \| 변경 전 \| 변경 후 \|$/m);
+  assert.match(result.markdown, /^\| --- \| --- \| --- \|$/m);
+  assert.match(result.markdown, /^\| 위협 관리 \|/m);
+  // 미디어는 첨부파일 이름으로 해석된다.
+  assert.match(result.markdown, /!\[before\.png\]\(before\.png\)/);
+  // 머리말(이슈 키/메타)은 팝업이 붙인다. background는 본문만 만든다.
+  assert.doesNotMatch(result.markdown, /JIRA-1/);
+});
+
+test('includeMarkdown을 주지 않으면 응답에 markdown이 없다', () => {
+  const result = parse(issue('<p>머리말</p>'));
+
+  assert.strictEqual(result.markdown, undefined);
+  assert.ok(result.html, 'html should still be present');
+});
+
+test('ADF가 없는 이슈는 Markdown을 평문 text로 폴백한다', () => {
+  const json = {
+    fields: { summary: 'JIRA-2', description: 'h4. 제목\n본문 한 줄', attachment: [] },
+    renderedFields: {},
+  };
+
+  const result = parse(json, { includeMarkdown: true });
+
+  assert.strictEqual(result.markdown, result.text.trim());
+  assert.match(result.markdown, /본문 한 줄/);
+});

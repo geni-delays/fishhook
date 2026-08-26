@@ -1,6 +1,7 @@
 'use strict';
 
 importScripts('src/adf-html.js');
+importScripts('src/adf-markdown.js');
 
 const JIRA_URL_STORAGE_KEY = 'fishhook.jiraBaseUrl';
 const SHOW_OBJECTIVES_BUTTON_KEY = 'fishhook.showObjectivesButton';
@@ -619,7 +620,37 @@ function restoreColorMarks(html) {
   return normalize ? normalize(html) : html;
 }
 
+// Markdown for the clipboard, not the screen: the AI prompt needs the table and
+// code-block structure the HTML pipeline paints with CSS. Only the body is built
+// here - the `# [KEY] title` header needs i18n labels the service worker cannot
+// load, so the popup assembles it.
+function buildDescriptionMarkdown(adf, attachments, fallbackText) {
+  const render = self.FishHookAdfMarkdown?.renderAdfToMarkdown;
+  if (render && adf) {
+    const markdown = render(adf, {
+      resolveMedia: (node) =>
+        node?.attrs?.id ? matchMediaToAttachment(normalizeAdfMediaNode(node), attachments) : null,
+    });
+    if (markdown.trim()) return markdown;
+  }
+  // Jira Server sends wiki markup or plain HTML instead of ADF; the flattened
+  // text is all there is to fall back on.
+  return String(fallbackText || '').trim();
+}
+
 function parseIssueDescription(json, jiraBaseUrl, mediaOptions = {}) {
+  const parsed = parseDescriptionParts(json, jiraBaseUrl, mediaOptions);
+  if (!parsed || mediaOptions.includeMarkdown !== true) return parsed;
+
+  const description = json?.fields?.description;
+  const adf = description && typeof description === 'object' ? description : null;
+  return {
+    ...parsed,
+    markdown: buildDescriptionMarkdown(adf, json?.fields?.attachment, parsed.text),
+  };
+}
+
+function parseDescriptionParts(json, jiraBaseUrl, mediaOptions = {}) {
   const attachments = json?.fields?.attachment;
   const description = json?.fields?.description;
   const adf = description && typeof description === 'object' ? description : null;
@@ -774,6 +805,7 @@ function parseIssueVersions(json, jiraBaseUrl, issueKey) {
 
 async function fetchJiraIssue(issueKey, options = {}) {
   const includeVideo = options.includeVideo !== false;
+  const includeMarkdown = options.includeMarkdown === true;
   const key = String(issueKey || '').trim().toUpperCase();
   if (!/^[A-Z][A-Z0-9]+-\d+$/.test(key)) {
     return { ok: false, error: 'INVALID_ISSUE_KEY' };
@@ -823,7 +855,7 @@ async function fetchJiraIssue(issueKey, options = {}) {
         status: parseIssueStatus(json),
         attachments: parseAttachmentList(json, jiraBaseUrl),
       };
-      const parsed = parseIssueDescription(json, jiraBaseUrl, { includeVideo });
+      const parsed = parseIssueDescription(json, jiraBaseUrl, { includeVideo, includeMarkdown });
       if (parsed) {
         return {
           ok: true,
@@ -926,7 +958,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message?.type !== 'FISHHOOK_FETCH_JIRA_CONTENT') return false;
 
-  fetchJiraIssue(message.issueKey, { includeVideo: message.includeVideo !== false })
+  fetchJiraIssue(message.issueKey, {
+    includeVideo: message.includeVideo !== false,
+    includeMarkdown: message.includeMarkdown === true,
+  })
     .then((result) => sendResponse(result))
     .catch((error) => sendResponse({ ok: false, error: String(error) }));
   return true;

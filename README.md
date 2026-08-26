@@ -11,6 +11,10 @@ Fisheye 리뷰 제목에서 Jira 이슈 키를 찾아, Jira REST API로 받아�
 
 주입된 내용은 Fisheye 서버에 저장되지 않는다. 새로고침하면 원래 Objectives로 돌아간다.
 
+툴바 팝업의 **이슈 내용 Markdown 복사**는 지금 보고 있는 Fisheye 리뷰 또는 Jira 이슈의
+내용을 AI 프롬프트에 바로 붙일 수 있는 Markdown으로 클립보드에 넣는다
+([issue-markdown-copy.md](docs/issue-markdown-copy.md)).
+
 ## 설치 (개발자 모드)
 
 빌드 단계가 없다. 저장소를 클론한 뒤 그대로 로드한다.
@@ -42,6 +46,8 @@ manifest.json                    # MV3, content script 7개 + service worker
 background.js                    # Jira REST 호출, ADF/첨부파일 해석, attachment fetch 프록시
 src/
   adf-html.js                    # ADF -> HTML 폴백 (병합 셀 표 복원)
+  adf-markdown.js                # ADF -> Markdown (클립보드 복사용)
+  issue-key.js                   # Jira 탭 URL -> 이슈 키
   i18n/i18n.js                   # 런타임 i18n (메시지 인라인)
   i18n/{ko,en}.yml               # 번역 원본 (참조용, 런타임 미사용 — AGENTS.md 참고)
 content/

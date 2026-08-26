@@ -1039,6 +1039,41 @@
     if (!isExtensionContextValid()) return;
 
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      // The popup's own toast dies with the popup, so the page raises one too.
+      // Not gated on page eligibility: the popup only sends this after a copy it
+      // already made on this tab, Jira issue pages included.
+      if (message?.type === 'FISHHOOK_SHOW_TOAST') {
+        showToast(String(message.message || ''), message.kind === 'error' ? 'error' : 'success');
+        sendResponse({ ok: true });
+        return false;
+      }
+
+      // The popup asks for the key only; it fetches and copies on its own so the
+      // clipboard write happens in the focused popup document.
+      if (message?.type === 'FISHHOOK_GET_ISSUE_KEY') {
+        getConfiguredFisheyeBaseUrl()
+          .then((nextFisheyeBaseUrl) => {
+            if (!isPageEligible(nextFisheyeBaseUrl)) {
+              sendResponse({ ok: false, error: 'UNSUPPORTED_PAGE' });
+              return;
+            }
+            const issueKey = extractIssueKeyFromPage();
+            if (!issueKey) {
+              sendResponse({ ok: false, error: 'ISSUE_KEY_NOT_FOUND' });
+              return;
+            }
+            sendResponse({
+              ok: true,
+              issueKey,
+              issueTitle: extractIssueTitleFromPage(issueKey),
+            });
+          })
+          .catch((error) => {
+            sendResponse({ ok: false, error: 'ISSUE_KEY_NOT_FOUND', detail: String(error) });
+          });
+        return true;
+      }
+
       if (message?.type !== 'FISHHOOK_SHOW_DESCRIPTION_PREVIEW') return false;
 
       getConfiguredFisheyeBaseUrl()

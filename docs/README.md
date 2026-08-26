@@ -7,6 +7,7 @@
 | [attachment-list-design.md](./attachment-list-design.md) | 본문 하단 첨부파일 목록: 표시 규칙, 타입 분류, 미리보기와 다운로드 |
 | [adf-table-fallback.md](./adf-table-fallback.md) | 병합 셀(rowspan/colspan) 표가 사라지는 문제와 ADF → HTML 복원 |
 | [objectives-icon-button-design.md](./objectives-icon-button-design.md) | Objectives 아이콘 버튼: 위치, 상태, 클릭 흐름, 활성화 조건 |
+| [issue-markdown-copy.md](./issue-markdown-copy.md) | 이슈 내용 Markdown 복사: 출력 형태, ADF → Markdown 매핑, 진입점(Fisheye/Jira) |
 | [options-page-design.md](./options-page-design.md) | 환경설정 페이지와 툴바 팝업: 설정 항목, 검증, 토스트 |
 
 ## 문서 규칙
