@@ -77,6 +77,7 @@
       'objectives.openJira': 'Go to Jira',
       'objectives.fixVersions': 'Fix versions',
       'objectives.affectsVersions': 'Affects versions',
+      'objectives.tsIssue': 'TS issue',
       'objectives.jiraUrlRequired': 'The Jira URL is not set. Add the Jira URL in settings first.',
       'objectives.loginRequired': 'You are not logged in to Jira. Log in to Jira first, then try again.',
       'objectives.issueKeyNotFound': 'Could not find a Jira issue key on this Fisheye page.',
@@ -86,6 +87,7 @@
       'copy.status': 'Status',
       'copy.fixVersions': 'Fix versions',
       'copy.affectsVersions': 'Affects versions',
+      'copy.tsIssue': 'TS issue',
       'copy.noDescription': '(no description)',
     },
     ko: {
@@ -157,6 +159,7 @@
       'objectives.openJira': 'Jira로 이동',
       'objectives.fixVersions': 'Fix versions',
       'objectives.affectsVersions': 'Affects versions',
+      'objectives.tsIssue': 'TS issue',
       'objectives.jiraUrlRequired':
         'Jira 경로가 설정되어 있지 않습니다. 환경설정에서 Jira 경로를 먼저 입력해 주세요.',
       'objectives.loginRequired':
@@ -168,6 +171,7 @@
       'copy.status': '상태',
       'copy.fixVersions': 'Fix versions',
       'copy.affectsVersions': 'Affects versions',
+      'copy.tsIssue': 'TS issue',
       'copy.noDescription': '(본문 없음)',
     },
   };

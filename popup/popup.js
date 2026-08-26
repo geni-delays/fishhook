@@ -189,6 +189,7 @@ function copyLabels() {
     status: t('copy.status'),
     fixVersions: t('copy.fixVersions'),
     affectsVersions: t('copy.affectsVersions'),
+    tsIssue: t('copy.tsIssue'),
     noDescription: t('copy.noDescription'),
   };
 }

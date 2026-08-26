@@ -48,6 +48,7 @@
       openJira: 'Jira로 이동',
       fixVersions: 'Fix versions',
       affectsVersions: 'Affects versions',
+      tsIssue: 'TS issue',
       jiraUrlRequired: 'Jira 경로가 설정되어 있지 않습니다. 환경설정에서 Jira 경로를 먼저 입력해 주세요.',
       loginRequired: 'Jira에 로그인되어 있지 않습니다. Jira에 먼저 로그인한 뒤 다시 시도해 주세요.',
       issueKeyNotFound: 'Fisheye 화면에서 Jira 이슈 키를 찾지 못했습니다.',
@@ -82,6 +83,7 @@
       openJira: 'Go to Jira',
       fixVersions: 'Fix versions',
       affectsVersions: 'Affects versions',
+      tsIssue: 'TS issue',
       jiraUrlRequired: 'The Jira URL is not set. Add the Jira URL in settings first.',
       loginRequired: 'You are not logged in to Jira. Log in to Jira first, then try again.',
       issueKeyNotFound: 'Could not find a Jira issue key on this Fisheye page.',
@@ -509,6 +511,7 @@
     return {
       fixVersions: t('fixVersions'),
       affectsVersions: t('affectsVersions'),
+      tsIssues: t('tsIssue'),
     };
   }
 

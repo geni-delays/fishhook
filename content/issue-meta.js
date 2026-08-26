@@ -42,6 +42,23 @@
     );
   }
 
+  // Linked TS issues (Cloud custom field). Same tag markup as the version
+  // groups, but the group disappears entirely when empty - unlike the version
+  // rows, a missing TS issue is the normal case and a "-" would just be noise.
+  function buildTsIssueGroup(label, issues) {
+    const list = Array.isArray(issues) ? issues.filter((item) => item && item.key) : [];
+    if (!list.length) return '';
+    const tags = list
+      .map((issue) => buildVersionTag({ name: issue.key, url: issue.url }, 'ts'))
+      .join('');
+    return (
+      `<span class="fishhook-issue-meta__versions">` +
+      `<span class="fishhook-issue-meta__versions-label">${escapeHtml(label)}</span>` +
+      tags +
+      `</span>`
+    );
+  }
+
   function buildIssueType(issueType) {
     const name = String(issueType?.name || '').trim();
     if (!name) return '';
@@ -88,6 +105,11 @@
           'affects'
         ),
       },
+      {
+        key: 'tsIssues',
+        group: 'versions',
+        html: buildTsIssueGroup(text.tsIssues || 'TS issue', meta.tsIssues),
+      },
     ].filter((entry) => entry.html);
   }
 
@@ -104,7 +126,8 @@
       String(meta.issueType?.name || '').trim() ||
         String(meta.status?.name || '').trim() ||
         (Array.isArray(meta.fixVersions) && meta.fixVersions.length) ||
-        (Array.isArray(meta.affectsVersions) && meta.affectsVersions.length)
+        (Array.isArray(meta.affectsVersions) && meta.affectsVersions.length) ||
+        (Array.isArray(meta.tsIssues) && meta.tsIssues.length)
     );
   }
 
@@ -115,5 +138,6 @@
     buildStatus,
     buildIssueType,
     buildVersionGroup,
+    buildTsIssueGroup,
   };
 })();

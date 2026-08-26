@@ -358,6 +358,11 @@
     if (affectsVersions) {
       meta.push(`${labels.affectsVersions || 'Affects versions'}: ${affectsVersions}`);
     }
+    const tsIssues = (Array.isArray(data.tsIssues) ? data.tsIssues : [])
+      .map((issue) => text(issue?.key).trim())
+      .filter(Boolean)
+      .join(', ');
+    if (tsIssues) meta.push(`${labels.tsIssue || 'TS issue'}: ${tsIssues}`);
     if (meta.length) head.push(meta.join(' · '));
 
     const body = text(data.markdown || data.body).trim() || text(labels.noDescription).trim();

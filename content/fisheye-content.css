@@ -213,6 +213,17 @@ a.fishhook-version-tag--affects:hover {
   background: #abf5d1;
 }
 
+/* Linked TS issue - purple so it never reads as a version tag. */
+.fishhook-version-tag--ts {
+  color: #403294;
+  background: #eae6ff;
+}
+
+a.fishhook-version-tag--ts:hover {
+  color: #403294;
+  background: #c0b6f2;
+}
+
 .fishhook-objectives-inject.markup {
   display: block !important;
   visibility: visible !important;

@@ -6,6 +6,11 @@ importScripts('src/adf-markdown.js');
 const JIRA_URL_STORAGE_KEY = 'fishhook.jiraBaseUrl';
 const SHOW_OBJECTIVES_BUTTON_KEY = 'fishhook.showObjectivesButton';
 const LOG = '[fishhook][background]';
+// Cloud Jira custom field "On-premise TS Issue" - a single-line text field that
+// holds the linked TS issue key (e.g. `TS-49787`). The id is instance-specific;
+// on an instance without this field the REST response simply omits it and the
+// tag is not rendered.
+const TS_ISSUE_FIELD_ID = 'customfield_10353';
 
 function normalizeBaseUrl(raw) {
   const trimmed = String(raw || '').trim();
@@ -795,6 +800,29 @@ function parseAttachmentList(json, jiraBaseUrl) {
   return attachments;
 }
 
+// The TS issue field is free text, so it can hold a bare key, a comma/space
+// separated list, or (on other field types) an object with `value`. Only well
+// formed issue keys survive, and each one links to the issue like Jira does.
+function parseTsIssues(json, jiraBaseUrl) {
+  const raw = json?.fields?.[TS_ISSUE_FIELD_ID];
+  const values = Array.isArray(raw) ? raw : [raw];
+  const issues = [];
+  const seen = new Set();
+  for (const value of values) {
+    const text =
+      value && typeof value === 'object'
+        ? String(value.value || value.name || value.key || '')
+        : String(value == null ? '' : value);
+    for (const token of text.split(/[\s,;/]+/)) {
+      const key = token.trim().toUpperCase();
+      if (!/^[A-Z][A-Z0-9]+-\d+$/.test(key) || seen.has(key)) continue;
+      seen.add(key);
+      issues.push({ key, url: `${jiraBaseUrl}/browse/${encodeURIComponent(key)}` });
+    }
+  }
+  return issues;
+}
+
 function parseIssueVersions(json, jiraBaseUrl, issueKey) {
   const projectKey = projectKeyOf(json, issueKey);
   return {
@@ -821,7 +849,7 @@ async function fetchJiraIssue(issueKey, options = {}) {
   for (const version of ['3', '2', 'latest']) {
     const apiUrl = `${jiraBaseUrl}/rest/api/${version}/issue/${encodeURIComponent(
       key
-    )}?fields=summary,description,attachment,project,issuetype,status,fixVersions,versions&expand=renderedFields`;
+    )}?fields=summary,description,attachment,project,issuetype,status,fixVersions,versions,${TS_ISSUE_FIELD_ID}&expand=renderedFields`;
 
     try {
       const response = await fetch(apiUrl, {
@@ -853,6 +881,7 @@ async function fetchJiraIssue(issueKey, options = {}) {
         ...parseIssueVersions(json, jiraBaseUrl, key),
         issueType: parseIssueType(json),
         status: parseIssueStatus(json),
+        tsIssues: parseTsIssues(json, jiraBaseUrl),
         attachments: parseAttachmentList(json, jiraBaseUrl),
       };
       const parsed = parseIssueDescription(json, jiraBaseUrl, { includeVideo, includeMarkdown });

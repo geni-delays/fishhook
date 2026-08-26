@@ -90,3 +90,47 @@ test('emits a plain tag when the version has no id to link to', () => {
   const result = parseVersions({ fields: { versions: [{ name: 'unscheduled' }] } });
   assert.strictEqual(result.affectsVersions[0].url, '');
 });
+
+test('links the TS issue key held in the Cloud custom field', () => {
+  const result = bg.call('parseTsIssues(__json, "https://acme.atlassian.net")', {
+    __json: { fields: { customfield_10353: ' ts-49787 ' } },
+  });
+  assert.deepEqual(result, [
+    { key: 'TS-49787', url: 'https://acme.atlassian.net/browse/TS-49787' },
+  ]);
+});
+
+test('splits a free-text list of TS keys and drops duplicates and junk', () => {
+  const result = bg.call('parseTsIssues(__json, "https://acme.atlassian.net")', {
+    __json: { fields: { customfield_10353: 'TS-1, TS-2 TS-1 확인필요 12345' } },
+  });
+  assert.deepEqual(
+    result.map((issue) => issue.key),
+    ['TS-1', 'TS-2']
+  );
+});
+
+test('reads the TS key out of an object or array shaped custom field', () => {
+  const fromObject = bg.call('parseTsIssues(__json, "https://acme.atlassian.net")', {
+    __json: { fields: { customfield_10353: { value: 'TS-7' } } },
+  });
+  assert.deepEqual(
+    fromObject.map((issue) => issue.key),
+    ['TS-7']
+  );
+  const fromArray = bg.call('parseTsIssues(__json, "https://acme.atlassian.net")', {
+    __json: { fields: { customfield_10353: ['TS-7', { value: 'TS-8' }] } },
+  });
+  assert.deepEqual(
+    fromArray.map((issue) => issue.key),
+    ['TS-7', 'TS-8']
+  );
+});
+
+test('returns no TS issues when the field is absent or empty', () => {
+  assert.deepEqual(bg.call('parseTsIssues({ fields: {} }, "https://acme.atlassian.net")'), []);
+  assert.deepEqual(
+    bg.call('parseTsIssues({ fields: { customfield_10353: "  " } }, "https://acme.atlassian.net")'),
+    []
+  );
+});

@@ -10,7 +10,11 @@ const { loadContentScript } = require('./helpers/load-content-script.js');
 const win = loadContentScript('content/issue-meta.js');
 const { buildSegments, buildEntries, hasFields, buildStatus } = win.FishHookIssueMeta;
 
-const LABELS = { fixVersions: 'Fix versions', affectsVersions: 'Affects versions' };
+const LABELS = {
+  fixVersions: 'Fix versions',
+  affectsVersions: 'Affects versions',
+  tsIssues: 'TS issue',
+};
 
 test('renders type, status and both version groups in order', () => {
   const segments = buildSegments(
@@ -88,4 +92,35 @@ test('reports whether there is anything worth showing', () => {
   assert.strictEqual(hasFields({ fixVersions: [], affectsVersions: [] }), false);
   assert.strictEqual(hasFields({ status: { name: '해결됨' } }), true);
   assert.strictEqual(hasFields({ affectsVersions: [{ name: '1.0' }] }), true);
+});
+
+test('renders the TS issue after Affects versions as a linked purple tag', () => {
+  const segments = buildSegments(
+    {
+      fixVersions: [],
+      affectsVersions: [],
+      tsIssues: [{ key: 'TS-49787', url: 'https://acme.atlassian.net/browse/TS-49787' }],
+    },
+    LABELS
+  );
+
+  assert.strictEqual(segments.length, 3);
+  assert.match(segments[2], /TS issue/);
+  assert.match(
+    segments[2],
+    /<a class="fishhook-version-tag fishhook-version-tag--ts" href="https:\/\/acme.atlassian.net\/browse\/TS-49787"/
+  );
+  assert.match(segments[2], />TS-49787</);
+});
+
+test('drops the TS issue group entirely when there is no linked TS issue', () => {
+  const keys = buildEntries({ fixVersions: [], affectsVersions: [], tsIssues: [] }, LABELS).map(
+    (entry) => entry.key
+  );
+  assert.deepEqual(keys, ['fixVersions', 'affectsVersions']);
+});
+
+test('counts a TS issue as a field worth showing the meta row for', () => {
+  assert.strictEqual(hasFields({ tsIssues: [{ key: 'TS-1' }] }), true);
+  assert.strictEqual(hasFields({ tsIssues: [] }), false);
 });

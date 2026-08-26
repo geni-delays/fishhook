@@ -143,12 +143,14 @@ Jira에 로그인되어 있지 않습니다. Jira에 먼저 로그인한 뒤 다
 
 ## 이슈 메타 줄
 
-이슈 타입 · 상태 · Fix versions · Affects versions를 한 줄로 보여준다.
+이슈 타입 · 상태 · Fix versions · Affects versions · TS 이슈를 한 줄로 보여준다.
 마크업은 `content/issue-meta.js`(`FishHookIssueMeta.buildSegments`)가 만들고,
 **Objectives 주입 배너와 우측 하단 Description 패널이 같은 빌더를 쓴다.**
 
 - 이슈 타입 / 상태: 값이 없으면 세그먼트 자체를 그리지 않는다
 - Fix / Affects versions: 값이 없어도 `-` 자리표시자로 항상 자리를 지킨다
+- TS 이슈: Cloud 커스텀 필드 `customfield_10353`(`On-premise TS Issue`)에 값이 있을 때만
+  그린다. 버전과 달리 **없는 게 정상**이라 `-` 자리표시자를 두지 않고 그룹째 뺀다
 - 상태 lozenge 색은 `statusCategory.key`(`new` / `indeterminate` / `done`)로 정한다.
   상태 **이름**은 Jira 인스턴스마다 번역이 달라 색 판단에 쓰지 않는다
 - 불러오는 중이거나 fetch 실패로 필드가 하나도 없으면(`hasFields`) 줄을 감춘다.
@@ -161,6 +163,11 @@ Jira에 로그인되어 있지 않습니다. Jira에 먼저 로그인한 뒤 다
 
 버전 태그는 릴리스 리포트로 링크되며(`projects/{KEY}/versions/{id}/...`),
 id가 없으면 링크 없는 태그로 그린다.
+
+TS 이슈 태그는 Affects versions 오른쪽(패널에서는 같은 둘째 줄)에 붙고,
+`/browse/{KEY}`로 링크된다. 버전 태그와 헷갈리지 않도록 **보라색**
+(`.fishhook-version-tag--ts`)으로 그린다. 필드는 자유 입력이라 `TS-1, TS-2`처럼
+여러 개가 적혀 있으면 키 형식(`PROJ-123`)에 맞는 것만 골라 각각 태그로 만든다.
 
 ## Jira 링크
 
@@ -410,6 +417,9 @@ content/desc-panel.css
 - [ ] 이슈 키 없는 리뷰 → 토스트
 - [ ] 내용 표시 후 `원본 보기` → 원본 Objectives 복원
 - [ ] 배너에 이슈 타입 · 상태 · Fix versions · Affects versions가 한 줄로 보인다
+- [ ] TS 이슈가 연결된 이슈 → Affects versions 옆에 보라색 `TS-49787` 태그가 보인다
+- [ ] 그 태그 클릭 → 새 탭으로 `/browse/TS-49787` 열림
+- [ ] TS 이슈가 없는 이슈 → `TS issue` 라벨과 태그가 아예 보이지 않는다 (`-`도 없음)
 - [ ] Description 패널에도 같은 메타 줄이 헤더 아래에 보인다
 - [ ] 패널에서는 타입·상태 다음에 줄이 바뀌고, 버전 두 그룹이 아랫줄에 온다
 - [ ] 배너는 여전히 한 줄로 이어진다 (패널만 줄바꿈)

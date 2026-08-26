@@ -34,7 +34,7 @@ AI에게 코드 리뷰를 시킬 때 diff만 주면 배경이 빠진다. Jira �
 ```markdown
 # [PROJ-123] 로그인 실패 시 재시도 누락
 https://jira.example.com/browse/PROJ-123
-타입: Bug · 상태: In Progress · Fix versions: 3.2.0 · Affects versions: 3.1.0
+타입: Bug · 상태: In Progress · Fix versions: 3.2.0 · Affects versions: 3.1.0 · TS issue: TS-49787
 
 ---
 
@@ -156,6 +156,7 @@ popup/popup.js         # 진입 판별, fetch, 머리말 조립, 클립보드 �
 - [ ] 붙여넣기 결과 첫 줄이 `# [KEY] 제목`, 다음 줄이 Jira URL, 그다음이 메타 줄
 - [ ] Jira Cloud 이슈 페이지(`/browse/KEY`)에서도 같은 결과
 - [ ] Jira 보드에서 이슈를 선택한 상태(`?selectedIssue=KEY`)에서도 동작
+- [ ] TS 이슈가 연결된 이슈 → 메타 줄 끝에 `TS issue: TS-49787`이 붙고, 없으면 항목이 빠진다
 - [ ] 표가 GFM 표로, 병합 셀은 같은 값이 반복되어 붙는다
 - [ ] 코드블록이 ``` 펜스 + 언어로 붙는다
 - [ ] 본문 이미지가 `![파일명](파일명)`, 동영상이 `[video: 파일명]`으로 붙는다

@@ -344,6 +344,7 @@ const LABELS = {
   status: '상태',
   fixVersions: 'Fix versions',
   affectsVersions: 'Affects versions',
+  tsIssue: 'TS issue',
   noDescription: '(본문 없음)',
 };
 
@@ -409,4 +410,19 @@ test('uses the no-description label when the body is empty', () => {
   );
 
   assert.strictEqual(markdown, '# [PROJ-1] 제목\n\n---\n\n(본문 없음)\n');
+});
+
+test('adds the linked TS issue keys to the copied meta line', () => {
+  const markdown = buildIssueMarkdown(
+    {
+      issueKey: 'PROJ-1',
+      issueTitle: '제목',
+      issueType: { name: 'Bug' },
+      tsIssues: [{ key: 'TS-49787' }, { key: 'TS-49788' }],
+      markdown: '본문',
+    },
+    LABELS
+  );
+
+  assert.match(markdown, /타입: Bug · TS issue: TS-49787, TS-49788/);
 });
