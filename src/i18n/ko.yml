@@ -45,6 +45,11 @@ options:
     label: Fisheye 경로
     placeholder: https://fisheye.<domain>.com
     invalid: 올바른 Fisheye URL을 입력해 주세요.
+  tsJiraUrl:
+    label: TS JIRA 경로
+    placeholder: https://tech.<domain>.com/jira
+    hint: "TS 이슈 번호를 클릭했을 때 열 Jira 경로입니다. 비워 두면 Jira 경로로 이동합니다."
+    invalid: 올바른 TS Jira URL을 입력해 주세요.
   save: 저장
   saving: 저장 중
   objectivesButton:
@@ -62,6 +67,7 @@ toast:
   languageChanged: 언어를 변경했습니다.
   invalidJiraUrl: Jira 경로를 확인해 주세요.
   invalidFisheyeUrl: Fisheye 경로를 확인해 주세요.
+  invalidTsJiraUrl: TS JIRA 경로를 확인해 주세요.
   loadFailed: 설정을 불러오지 못했습니다.
   saveFailed: 설정을 저장하지 못했습니다.
   objectivesButtonEnabled: Objectives 불러오기 버튼을 표시합니다.

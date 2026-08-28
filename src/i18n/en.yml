@@ -45,6 +45,11 @@ options:
     label: Fisheye URL
     placeholder: https://fisheye.<domain>.com
     invalid: Enter a valid Fisheye URL.
+  tsJiraUrl:
+    label: TS Jira URL
+    placeholder: https://tech.<domain>.com/jira
+    hint: "Where a TS issue key opens. Leave it empty to fall back to the Jira URL."
+    invalid: Enter a valid TS Jira URL.
   save: Save
   saving: Saving
   objectivesButton:
@@ -62,6 +67,7 @@ toast:
   languageChanged: Language changed.
   invalidJiraUrl: Check the Jira URL.
   invalidFisheyeUrl: Check the Fisheye URL.
+  invalidTsJiraUrl: Check the TS Jira URL.
   loadFailed: Could not load settings.
   saveFailed: Could not save settings.
   objectivesButtonEnabled: The Objectives load button is now shown.

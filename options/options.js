@@ -3,6 +3,7 @@
 const STORAGE_KEYS = {
   jiraUrl: 'fishhook.jiraBaseUrl',
   fisheyeUrl: 'fishhook.fisheyeBaseUrl',
+  tsJiraUrl: 'fishhook.tsJiraBaseUrl',
   language: 'fishhook.language',
   showObjectivesButton: 'fishhook.showObjectivesButton',
   autoLoadObjectives: 'fishhook.autoLoadObjectives',
@@ -14,8 +15,10 @@ const form = document.getElementById('settings-form');
 const languageSelect = document.getElementById('language');
 const jiraInput = document.getElementById('jira-url');
 const fisheyeInput = document.getElementById('fisheye-url');
+const tsJiraInput = document.getElementById('ts-jira-url');
 const jiraError = document.getElementById('jira-url-error');
 const fisheyeError = document.getElementById('fisheye-url-error');
+const tsJiraError = document.getElementById('ts-jira-url-error');
 const saveButton = document.getElementById('save-button');
 const showObjectivesButton = document.getElementById('show-objectives-button');
 const autoLoadObjectives = document.getElementById('auto-load-objectives');
@@ -48,9 +51,14 @@ function applyLanguage(language) {
   if (fisheyeInput.classList.contains('is-invalid')) {
     fisheyeError.textContent = t('options.fisheyeUrl.invalid');
   }
+  if (tsJiraInput.classList.contains('is-invalid')) {
+    tsJiraError.textContent = t('options.tsJiraUrl.invalid');
+  }
 }
 
-function normalizeBaseUrl(raw) {
+// `keepPath` keeps a context path such as `https://tech.genians.com/jira`,
+// which the TS Jira path needs; Jira and Fisheye stay host-only.
+function normalizeBaseUrl(raw, options = {}) {
   const trimmed = String(raw || '').trim();
   if (!trimmed) return null;
   const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
@@ -64,17 +72,32 @@ function normalizeBaseUrl(raw) {
   if (!url.hostname.includes('.') && url.hostname !== 'localhost') return null;
   url.hash = '';
   url.search = '';
-  url.pathname = '';
+  if (options.keepPath) {
+    url.pathname = url.pathname.replace(/\/+$/, '');
+  } else {
+    url.pathname = '';
+  }
   return url.toString().replace(/\/$/, '');
 }
 
-function validateBaseUrl(input, errorEl, message) {
-  const normalized = normalizeBaseUrl(input.value);
+function validateBaseUrl(input, errorEl, message, options = {}) {
+  const normalized = normalizeBaseUrl(input.value, options);
   const isValid = Boolean(normalized);
   input.classList.toggle('is-invalid', !isValid);
   input.setAttribute('aria-invalid', String(!isValid));
   errorEl.textContent = isValid ? '' : message;
   return normalized;
+}
+
+// The TS Jira path is optional: empty means TS keys fall back to the main Jira.
+function validateTsJiraUrl() {
+  if (!tsJiraInput.value.trim()) {
+    clearFieldError(tsJiraInput, tsJiraError);
+    return '';
+  }
+  return validateBaseUrl(tsJiraInput, tsJiraError, t('options.tsJiraUrl.invalid'), {
+    keepPath: true,
+  });
 }
 
 function clearFieldError(input, errorEl) {
@@ -125,6 +148,7 @@ async function loadSettings() {
     applyLanguage(activeLanguage);
     jiraInput.value = data[STORAGE_KEYS.jiraUrl] || '';
     fisheyeInput.value = data[STORAGE_KEYS.fisheyeUrl] || '';
+    tsJiraInput.value = data[STORAGE_KEYS.tsJiraUrl] || '';
     showObjectivesButton.checked =
       !Object.prototype.hasOwnProperty.call(data, STORAGE_KEYS.showObjectivesButton) ||
       data[STORAGE_KEYS.showObjectivesButton] === true;
@@ -132,6 +156,7 @@ async function loadSettings() {
     showDescPanelFab.checked = data[STORAGE_KEYS.showDescriptionPanelFab] === true;
     clearFieldError(jiraInput, jiraError);
     clearFieldError(fisheyeInput, fisheyeError);
+    clearFieldError(tsJiraInput, tsJiraError);
   } catch (error) {
     showToast(t('toast.loadFailed'), 'error');
   }
@@ -158,6 +183,13 @@ async function saveSettings(event) {
     return;
   }
 
+  const tsJiraUrl = validateTsJiraUrl();
+  if (tsJiraUrl === null) {
+    showToast(t('toast.invalidTsJiraUrl'), 'error');
+    tsJiraInput.focus();
+    return;
+  }
+
   saveButton.disabled = true;
   saveButton.textContent = t('options.saving');
 
@@ -165,6 +197,7 @@ async function saveSettings(event) {
     await chrome.storage.sync.set({
       [STORAGE_KEYS.jiraUrl]: jiraUrl,
       [STORAGE_KEYS.fisheyeUrl]: fisheyeUrl,
+      [STORAGE_KEYS.tsJiraUrl]: tsJiraUrl,
       [STORAGE_KEYS.language]: languageSelect.value,
       [STORAGE_KEYS.showObjectivesButton]: showObjectivesButton.checked,
       [STORAGE_KEYS.autoLoadObjectives]: autoLoadObjectives.checked,
@@ -172,8 +205,10 @@ async function saveSettings(event) {
     });
     jiraInput.value = jiraUrl;
     fisheyeInput.value = fisheyeUrl;
+    tsJiraInput.value = tsJiraUrl;
     clearFieldError(jiraInput, jiraError);
     clearFieldError(fisheyeInput, fisheyeError);
+    clearFieldError(tsJiraInput, tsJiraError);
     showToast(t('toast.saved'), 'success');
   } catch (error) {
     showToast(t('toast.saveFailed'), 'error');
@@ -240,6 +275,7 @@ languageSelect.addEventListener('change', async () => {
 });
 jiraInput.addEventListener('input', () => clearFieldError(jiraInput, jiraError));
 fisheyeInput.addEventListener('input', () => clearFieldError(fisheyeInput, fisheyeError));
+tsJiraInput.addEventListener('input', () => clearFieldError(tsJiraInput, tsJiraError));
 jiraInput.addEventListener('change', () => {
   validateBaseUrl(jiraInput, jiraError, t('options.jiraUrl.invalid'));
 });
@@ -252,5 +288,7 @@ jiraInput.addEventListener('blur', () => {
 fisheyeInput.addEventListener('blur', () => {
   validateBaseUrl(fisheyeInput, fisheyeError, t('options.fisheyeUrl.invalid'));
 });
+tsJiraInput.addEventListener('change', validateTsJiraUrl);
+tsJiraInput.addEventListener('blur', validateTsJiraUrl);
 applyLanguage(activeLanguage);
 loadSettings();

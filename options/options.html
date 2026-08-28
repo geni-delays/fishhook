@@ -53,6 +53,24 @@
             />
             <span id="fisheye-url-error" class="field-error" aria-live="polite"></span>
           </label>
+
+          <label class="field" for="ts-jira-url">
+            <span class="field-label" data-i18n="options.tsJiraUrl.label">TS JIRA 경로</span>
+            <input
+              id="ts-jira-url"
+              name="tsJiraUrl"
+              type="url"
+              inputmode="url"
+              autocomplete="url"
+              placeholder="https://tech.<domain>.com/jira"
+              data-i18n-placeholder="options.tsJiraUrl.placeholder"
+              aria-describedby="ts-jira-url-hint ts-jira-url-error"
+            />
+            <span id="ts-jira-url-hint" class="field-hint" data-i18n="options.tsJiraUrl.hint">
+              TS 이슈 번호를 클릭했을 때 열 Jira 경로입니다. 비워 두면 Jira 경로로 이동합니다.
+            </span>
+            <span id="ts-jira-url-error" class="field-error" aria-live="polite"></span>
+          </label>
         </div>
 
         <div class="actions">

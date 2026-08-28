@@ -25,10 +25,13 @@ const {
 } = self.FishHookJiraIssueParse;
 
 const JIRA_URL_STORAGE_KEY = 'fishhook.jiraBaseUrl';
+const TS_JIRA_URL_STORAGE_KEY = 'fishhook.tsJiraBaseUrl';
 const SHOW_OBJECTIVES_BUTTON_KEY = 'fishhook.showObjectivesButton';
 const LOG = '[fishhook][background]';
 
-function normalizeBaseUrl(raw) {
+// `keepPath` keeps a context path such as `https://tech.genians.com/jira`,
+// which the TS Jira path needs; the main Jira/Fisheye hosts stay path-less.
+function normalizeBaseUrl(raw, options = {}) {
   const trimmed = String(raw || '').trim();
   if (!trimmed) return null;
   const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
@@ -37,7 +40,7 @@ function normalizeBaseUrl(raw) {
     if (!url.hostname || !/^https?:$/.test(url.protocol)) return null;
     url.hash = '';
     url.search = '';
-    url.pathname = '';
+    if (!options.keepPath) url.pathname = '';
     return url.toString().replace(/\/$/, '');
   } catch (_) {
     return null;
@@ -47,6 +50,12 @@ function normalizeBaseUrl(raw) {
 async function getJiraBaseUrl() {
   const data = await chrome.storage.sync.get(JIRA_URL_STORAGE_KEY);
   return normalizeBaseUrl(data[JIRA_URL_STORAGE_KEY]);
+}
+
+// Optional: when unset, TS issue keys link to the main Jira instead.
+async function getTsJiraBaseUrl() {
+  const data = await chrome.storage.sync.get(TS_JIRA_URL_STORAGE_KEY);
+  return normalizeBaseUrl(data[TS_JIRA_URL_STORAGE_KEY], { keepPath: true });
 }
 
 async function fetchJiraIssue(issueKey, options = {}) {
@@ -62,6 +71,7 @@ async function fetchJiraIssue(issueKey, options = {}) {
     return { ok: false, error: 'JIRA_URL_NOT_CONFIGURED' };
   }
 
+  const tsJiraBaseUrl = await getTsJiraBaseUrl();
   const issueUrl = `${jiraBaseUrl}/browse/${encodeURIComponent(key)}`;
 
   for (const version of ['3', '2', 'latest']) {
@@ -99,7 +109,7 @@ async function fetchJiraIssue(issueKey, options = {}) {
         ...parseIssueVersions(json, jiraBaseUrl, key),
         issueType: parseIssueType(json),
         status: parseIssueStatus(json),
-        tsIssues: parseTsIssues(json, jiraBaseUrl),
+        tsIssues: parseTsIssues(json, jiraBaseUrl, tsJiraBaseUrl),
         attachments: parseAttachmentList(json, jiraBaseUrl),
       };
       const parsed = parseIssueDescription(json, jiraBaseUrl, { includeVideo, includeMarkdown });

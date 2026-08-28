@@ -219,7 +219,12 @@
   // The TS issue field is free text, so it can hold a bare key, a comma/space
   // separated list, or (on other field types) an object with `value`. Only well
   // formed issue keys survive, and each one links to the issue like Jira does.
-  function parseTsIssues(json, jiraBaseUrl) {
+  //
+  // TS issues usually live on a different Jira instance, so `tsBaseUrl` (the
+  // configured TS Jira path, which may include a path prefix like `/jira`)
+  // wins when it is set; otherwise the links point at the main Jira.
+  function parseTsIssues(json, jiraBaseUrl, tsBaseUrl) {
+    const baseUrl = String(tsBaseUrl || '').trim() || jiraBaseUrl;
     const raw = json?.fields?.[TS_ISSUE_FIELD_ID];
     const values = Array.isArray(raw) ? raw : [raw];
     const issues = [];
@@ -233,7 +238,7 @@
         const key = token.trim().toUpperCase();
         if (!/^[A-Z][A-Z0-9]+-\d+$/.test(key) || seen.has(key)) continue;
         seen.add(key);
-        issues.push({ key, url: `${jiraBaseUrl}/browse/${encodeURIComponent(key)}` });
+        issues.push({ key, url: `${baseUrl}/browse/${encodeURIComponent(key)}` });
       }
     }
     return issues;

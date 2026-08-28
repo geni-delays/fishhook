@@ -124,8 +124,9 @@ h2 {
 }
 
 .field-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  /* Jira / Fisheye / TS JIRA — stacked vertically, one path per row. */
+  display: flex;
+  flex-direction: column;
   gap: 18px;
 }
 
@@ -196,6 +197,12 @@ input:not([type='checkbox']).is-invalid {
 input:not([type='checkbox']).is-invalid:focus {
   border-color: var(--fh-danger);
   box-shadow: 0 0 0 4px rgba(201, 52, 34, 0.16);
+}
+
+.field-hint {
+  color: var(--fh-muted);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .field-error {
@@ -345,10 +352,6 @@ input:not([type='checkbox']).is-invalid:focus {
 
   .language-card .card-heading {
     margin-bottom: 0;
-  }
-
-  .field-grid {
-    grid-template-columns: 1fr;
   }
 
   .actions {

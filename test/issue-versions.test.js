@@ -127,6 +127,39 @@ test('reads the TS key out of an object or array shaped custom field', () => {
   );
 });
 
+test('links TS keys to the configured TS Jira path when one is set', () => {
+  const result = bg.call(
+    'parseTsIssues(__json, "https://acme.atlassian.net", "https://tech.example.com/jira")',
+    { __json: { fields: { customfield_10353: 'TS-1234' } } }
+  );
+  assert.deepEqual(result, [
+    { key: 'TS-1234', url: 'https://tech.example.com/jira/browse/TS-1234' },
+  ]);
+});
+
+test('falls back to the main Jira path when the TS Jira path is blank', () => {
+  for (const tsBase of ['""', 'null', 'undefined', '"   "']) {
+    const result = bg.call(
+      `parseTsIssues(__json, "https://acme.atlassian.net", ${tsBase})`,
+      { __json: { fields: { customfield_10353: 'TS-1234' } } }
+    );
+    assert.deepEqual(result, [
+      { key: 'TS-1234', url: 'https://acme.atlassian.net/browse/TS-1234' },
+    ]);
+  }
+});
+
+test('keeps the context path of the TS Jira base url', () => {
+  const normalized = bg.call(
+    'normalizeBaseUrl("tech.example.com/jira/", { keepPath: true })'
+  );
+  assert.strictEqual(normalized, 'https://tech.example.com/jira');
+  assert.strictEqual(
+    bg.call('normalizeBaseUrl("https://tech.example.com/jira")'),
+    'https://tech.example.com'
+  );
+});
+
 test('returns no TS issues when the field is absent or empty', () => {
   assert.deepEqual(bg.call('parseTsIssues({ fields: {} }, "https://acme.atlassian.net")'), []);
   assert.deepEqual(

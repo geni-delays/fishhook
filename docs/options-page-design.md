@@ -3,7 +3,8 @@
 ## 목적
 
 `fishhook`의 환경설정 페이지는 확장 프로그램이 접근할 Jira/Fisheye 경로를 사용자가 직접 지정하는 곳이다.
-초기 버전에서는 설정 항목을 최소화하고, 사용자가 헷갈리지 않게 두 개의 경로만 관리한다.
+설정 항목은 최소화하고, 경로는 Jira / Fisheye / TS JIRA 세 개만 관리한다.
+이 중 TS JIRA 경로만 선택 입력이다.
 
 ## 진입 방식
 
@@ -41,6 +42,7 @@ fishhook toolbar button
 
 - Jira 경로 입력 창
 - Fisheye 경로 입력 창
+- TS JIRA 경로 입력 창 (선택)
 - Objectives 버튼 표시 토글 (별도 카드)
 - Description 미리보기 FAB 표시 토글 (별도 카드)
 - 언어 선택 (별도 카드)
@@ -153,6 +155,51 @@ https://fisheye.<domain>.com
 fishhook.fisheyeBaseUrl
 ```
 
+### TS JIRA 경로
+
+역할:
+
+- TS 이슈(예: `TS-1234`)가 관리되는 Jira의 기준 경로를 저장한다.
+- 메타 줄의 TS 이슈 태그를 클릭했을 때 열 경로를 정한다.
+- **선택 항목**이다. 비어 있으면 TS 이슈 링크는 Jira 경로를 그대로 쓴다.
+
+예상 입력:
+
+```text
+https://tech.<domain>.com/jira
+```
+
+`/browse/{이슈번호}`는 자동으로 붙이므로 사용자는 그 앞까지만 입력한다.
+
+```text
+https://tech.<domain>.com/jira
+-> https://tech.<domain>.com/jira/browse/TS-1234
+```
+
+저장 시 정규화:
+
+- 앞뒤 공백 제거
+- 마지막 `/` 제거
+- scheme이 없으면 `https://` 보정
+- **path는 유지한다.** Jira가 `/jira` 같은 context path 아래 설치된 경우가 있어
+  origin만 남기면 링크가 깨진다. query와 hash는 제거한다.
+
+검증:
+
+- 빈 값을 허용한다(빈 문자열로 저장, Jira 경로로 폴백).
+- 값이 있으면 `http://` 또는 `https://` URL만 허용한다.
+- host가 없는 URL은 거부한다.
+- 일반 도메인은 `.`을 포함해야 한다. `localhost`는 허용한다.
+
+저장 키:
+
+```text
+fishhook.tsJiraBaseUrl
+```
+
+TS 이슈 링크는 background가 만든다(`parseTsIssues(json, jiraBaseUrl, tsBaseUrl)`).
+`tsBaseUrl`이 비면 `jiraBaseUrl`로 떨어진다.
+
 ### Objectives 버튼 표시
 
 역할:
@@ -252,6 +299,7 @@ URL 검증 오류는 사용자가 바로 고칠 수 있도록 입력창 아래�
 언어를 변경했습니다.
 Jira 경로를 확인해 주세요.
 Fisheye 경로를 확인해 주세요.
+TS JIRA 경로를 확인해 주세요.
 설정을 불러오지 못했습니다.
 ```
 
@@ -284,6 +332,11 @@ Main
     [ input ]
     [ validation message ]
 
+  TS JIRA 경로
+    [ input ]
+    [ hint ]
+    [ validation message ]
+
   [저장]
 
 Objectives button card
@@ -304,6 +357,7 @@ Toast
 ## UI 원칙
 
 - 입력창은 한 줄 URL 입력에 집중한다.
+- 경로 입력창 세 개는 넓은 화면에서도 나란히 놓지 않고 **한 줄에 하나씩** 쌓는다.
 - 카드 안에 카드를 중첩하지 않는다.
 - 설정 항목은 과하게 꾸미지 않고 읽기 쉽게 배치한다.
 - 버튼은 명확한 primary action 하나만 둔다.
@@ -346,6 +400,7 @@ storage-error
 options.title, options.eyebrow, options.description, options.save
 options.jiraUrl.{label,placeholder,invalid}
 options.fisheyeUrl.{label,placeholder,invalid}
+options.tsJiraUrl.{label,placeholder,hint,invalid}
 options.objectivesButton.{label,enable}
 options.descPanelFab.{label,enable}
 options.language.{label,auto,en,ko}
@@ -381,6 +436,7 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - 언어를 변경하면 즉시 저장되고 변경 완료 토스트가 표시된다.
 - Jira 경로를 하나만 입력하고 저장할 수 있다.
 - Fisheye 경로를 하나만 입력하고 저장할 수 있다.
+- TS JIRA 경로는 비워 둘 수 있고, 비우면 TS 이슈 링크가 Jira 경로를 쓴다.
 - 잘못된 URL 입력 시 필드 오류와 토스트가 표시된다.
 - 저장 성공 시 토스트가 표시된다.
 - 새로고침 후 저장된 값이 다시 표시된다.
@@ -390,10 +446,14 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 ## 수동 검증 체크리스트
 
 - [ ] 툴바 아이콘 → 팝업 → 환경설정 페이지 열림
-- [ ] Jira/Fisheye 경로 저장 후 새로고침 → 값 유지
+- [ ] Jira/Fisheye/TS JIRA 경로 저장 후 새로고침 → 값 유지
 - [ ] `jira.example.com/` 입력 → `https://jira.example.com`으로 정규화 저장
 - [ ] 잘못된 URL(`ftp://`, host 없음, `.` 없는 도메인) → 필드 오류 + 토스트, 저장 안 됨
 - [ ] `localhost` 입력 → 허용
+- [ ] TS JIRA 경로에 `https://tech.example.com/jira/` 입력 → `/jira`가 유지된 채 저장
+- [ ] TS JIRA 경로를 채운 뒤 TS 이슈 태그 클릭 → `.../jira/browse/TS-1234` 열림
+- [ ] TS JIRA 경로를 비우고 저장 → TS 이슈 태그가 Jira 경로의 `/browse/...`로 열림
+- [ ] TS JIRA 경로에 잘못된 URL 입력 → 필드 오류 + 토스트, 저장 안 됨
 - [ ] 언어를 한국어/영어로 변경 → 페이지 문구 즉시 변경 + 토스트
 - [ ] Objectives 버튼 토글 끔 → 열려 있는 Fisheye 탭에서 아이콘 버튼 사라짐
 - [ ] Jira 자동 렌더링 토글 기본값 꺼짐 + 토글 시 토스트 표시

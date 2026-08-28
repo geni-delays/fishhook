@@ -165,7 +165,10 @@ Jira에 로그인되어 있지 않습니다. Jira에 먼저 로그인한 뒤 다
 id가 없으면 링크 없는 태그로 그린다.
 
 TS 이슈 태그는 Affects versions 오른쪽(패널에서는 같은 둘째 줄)에 붙고,
-`/browse/{KEY}`로 링크된다. 버전 태그와 헷갈리지 않도록 **보라색**
+`/browse/{KEY}`로 링크된다. 링크의 기준 경로는 환경설정의 **TS JIRA 경로**
+(`fishhook.tsJiraBaseUrl`)이고, 비어 있으면 Jira 경로로 떨어진다
+([options-page-design.md](./options-page-design.md) "TS JIRA 경로" 절).
+버전 태그와 헷갈리지 않도록 **보라색**
 (`.fishhook-version-tag--ts`)으로 그린다. 필드는 자유 입력이라 `TS-1, TS-2`처럼
 여러 개가 적혀 있으면 키 형식(`PROJ-123`)에 맞는 것만 골라 각각 태그로 만든다.
 
@@ -419,6 +422,8 @@ content/desc-panel.css
 - [ ] 배너에 이슈 타입 · 상태 · Fix versions · Affects versions가 한 줄로 보인다
 - [ ] TS 이슈가 연결된 이슈 → Affects versions 옆에 보라색 `TS-49787` 태그가 보인다
 - [ ] 그 태그 클릭 → 새 탭으로 `/browse/TS-49787` 열림
+- [ ] TS JIRA 경로를 설정한 상태 → 태그가 그 경로의 `/browse/TS-49787`로 열림
+- [ ] TS JIRA 경로가 비어 있으면 → 태그가 Jira 경로의 `/browse/TS-49787`로 열림
 - [ ] TS 이슈가 없는 이슈 → `TS issue` 라벨과 태그가 아예 보이지 않는다 (`-`도 없음)
 - [ ] Description 패널에도 같은 메타 줄이 헤더 아래에 보인다
 - [ ] 패널에서는 타입·상태 다음에 줄이 바뀌고, 버전 두 그룹이 아랫줄에 온다
