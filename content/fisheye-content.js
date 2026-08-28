@@ -246,6 +246,22 @@
     document.querySelectorAll(`.${BUTTON_CLASS}`).forEach((button) => button.remove());
   }
 
+  // With auto rendering on, the Jira content is already there, so the load
+  // button has nothing left to do — it only comes back once `원본 보기` puts the
+  // original Objectives back.
+  function shouldShowObjectivesButton() {
+    if (!objectivesLoadEnabled) return false;
+    return !(objectivesAutoLoadEnabled && objectivesInjected);
+  }
+
+  function syncObjectivesButtonVisibility() {
+    if (shouldShowObjectivesButton()) {
+      injectObjectivesButton();
+    } else {
+      removeObjectivesButtons();
+    }
+  }
+
   function stopObjectivesWatch() {
     removeObjectivesButtons();
     objectivesMissingLogged = false;
@@ -505,6 +521,7 @@
     objectivesBodyEl = null;
     objectivesOriginalHtml = '';
     objectivesInjected = false;
+    syncObjectivesButtonVisibility();
   }
 
   function getIssueMetaLabels() {
@@ -600,6 +617,7 @@
 
     host.querySelector('.fishhook-objectives-restore')?.addEventListener('click', restoreObjectivesBody);
     hydrateInjectedMedia(host);
+    syncObjectivesButtonVisibility();
     return true;
   }
 
@@ -896,7 +914,10 @@
   }
 
   function injectObjectivesButton() {
-    if (!objectivesLoadEnabled) return false;
+    if (!shouldShowObjectivesButton()) {
+      removeObjectivesButtons();
+      return false;
+    }
 
     const found = findObjectivesHeading();
     if (!found) {
@@ -948,6 +969,7 @@
         stopObjectivesWatch();
         return;
       }
+      if (!shouldShowObjectivesButton()) return;
       if (document.querySelector(`.${BUTTON_CLASS}`)) {
         window.clearInterval(objectivesRetryTimer);
         objectivesRetryTimer = null;
@@ -1008,6 +1030,7 @@
         objectivesAutoLoadEnabled = changes[AUTO_LOAD_OBJECTIVES_KEY].newValue === true;
         getConfiguredFisheyeBaseUrl().then((nextFisheyeBaseUrl) => {
           syncObjectivesAutoLoad(nextFisheyeBaseUrl);
+          syncObjectivesButton(nextFisheyeBaseUrl);
         });
       }
 
