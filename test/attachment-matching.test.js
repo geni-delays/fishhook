@@ -76,3 +76,53 @@ test('returns null when nothing matches', () => {
   assert.strictEqual(match({ id: 'a', alt: 'x.png' }, []), null);
   assert.strictEqual(match(null, [{ id: 1, filename: 'x.png' }]), null);
 });
+
+// GS-13251: the ADF media node carries only a Media Services UUID - no alt, no
+// `collection: 'attachment'` - so nothing above can name the file. Jira's own
+// rendered HTML pairs that UUID with the attachment, and the pipeline harvests it
+// before dropping the HTML for an ADF rebuild.
+const { mediaIdHintsFromHtml } = require('../src/jira-media.js');
+
+const THUMB_HTML =
+  '<p><span class="image-wrap"><a href="/rest/api/3/attachment/content/323761"' +
+  ' title="image-20260827-074048.png"><jira-attachment-thumbnail' +
+  ' filename="image-20260827-074048.png">' +
+  '<img src="https://ims.cloud.genians.com/rest/api/3/attachment/thumbnail/323761"' +
+  ' data-attachment-name="image-20260827-074048.png" data-attachment-type="thumbnail"' +
+  ' data-media-services-id="0a17e6e2-45a5-4b74-a841-6c7139bba06d"' +
+  ' data-media-services-type="file" /></jira-attachment-thumbnail></a></span></p>';
+
+test('harvests the media UUID -> attachment pair out of the rendered HTML', () => {
+  const hints = mediaIdHintsFromHtml(THUMB_HTML);
+  assert.deepStrictEqual(hints.get('0a17e6e2-45a5-4b74-a841-6c7139bba06d'), {
+    attachmentId: '323761',
+    filename: 'image-20260827-074048.png',
+  });
+  assert.strictEqual(mediaIdHintsFromHtml('<p>no media here</p>').size, 0);
+});
+
+test('matches a UUID-only media node through the rendered-HTML hint', () => {
+  const attachments = [
+    { id: '323760', filename: 'image-20260827-074040.png' },
+    { id: '323761', filename: 'image-20260827-074048.png' },
+  ];
+  const media = { id: '0a17e6e2-45a5-4b74-a841-6c7139bba06d', alt: '', collection: '' };
+
+  assert.strictEqual(match(media, attachments), null, 'nothing else can name this node');
+  assert.strictEqual(match(media, attachments, mediaIdHintsFromHtml(THUMB_HTML))?.id, '323761');
+});
+
+test('falls back to the hint filename when the thumbnail URL carries no id', () => {
+  const html =
+    '<img src="https://media-cdn.atlassian.com/file/x/image/cdn?width=156"' +
+    ' data-attachment-name="shot.png" data-media-services-id="abc-1" />';
+  const attachments = [{ id: '5', filename: 'shot.png' }];
+  assert.strictEqual(match({ id: 'abc-1' }, attachments, mediaIdHintsFromHtml(html))?.id, '5');
+});
+
+test('a hint pointing at a file that is no longer attached falls through', () => {
+  const attachments = [{ id: '9', filename: 'other.png' }];
+  const hints = mediaIdHintsFromHtml(THUMB_HTML);
+  assert.strictEqual(match({ id: '0a17e6e2-45a5-4b74-a841-6c7139bba06d' }, attachments, hints), null);
+  assert.strictEqual(match({ id: '9', collection: 'attachment' }, attachments, hints)?.id, '9');
+});

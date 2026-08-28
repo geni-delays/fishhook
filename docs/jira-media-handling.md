@@ -70,12 +70,40 @@ GET {jiraBaseUrl}/rest/api/{3|2|latest}/issue/{KEY}
 
 `fields.description`(ADF)에서 `media` 노드를 순회하고, `fields.attachment` 목록과 아래 순서로 매칭한다.
 
+0. **rendered HTML이 알려준 짝** (`mediaIdHints`, 아래 참고)
 1. `collection === 'attachment'` 이고 `id`가 첨부파일 ID와 일치
 2. `attrs.url`에 포함된 attachment content ID
 3. 첨부파일 `filename`에 media UUID가 포함 (아래 참고)
 4. `attrs.alt`와 첨부파일 `filename` 일치
 5. UUID 접미사를 제거한 이름끼리 일치 — **후보가 정확히 1개일 때만**
 6. media `id`와 첨부파일 `id` 일치
+
+#### rendered HTML이 알려주는 UUID ↔ 첨부파일 (`mediaIdHintsFromHtml`)
+
+ADF `media` 노드가 UUID만 들고 있으면(`alt` 없음, `collection` 빈 문자열) 아래 규칙 중
+어느 것도 걸리지 않는다. 첨부파일에는 UUID가 없고, 노드에는 파일명이 없기 때문이다.
+
+둘을 잇는 정보는 Jira가 렌더한 HTML에만 있다.
+
+```html
+<img src=".../rest/api/3/attachment/thumbnail/323761"
+     data-attachment-name="image-20260827-074048.png"
+     data-media-services-id="0a17e6e2-45a5-4b74-a841-6c7139bba06d">
+```
+
+`mediaIdHintsFromHtml(html)`이 `data-media-services-id`가 붙은 `<img>`를 훑어
+UUID → `{ attachmentId, filename }` 맵을 만든다. attachment ID는 `src`의
+`/attachment/{thumbnail|content}/{id}` · `/secure/thumbnail(s)/{id}` · `/secure/attachment/{id}`
+에서 뽑고, 없으면 `data-attachment-name`으로 `findAttachmentByFilename`을 쓴다.
+
+`matchMediaToAttachment(media, attachments, mediaIdHints)`의 **0단계**가 이 맵을 먼저 본다.
+Jira 자신이 같은 문서에서 내놓은 짝이므로 이름 비교보다 강한 신호다. 맵이 가리키는
+첨부파일이 목록에 없으면 그냥 아래 단계로 흘려보낸다.
+
+이 맵이 결정적인 곳은 **ADF 재렌더 경로**다. 위키 마크업 손상으로
+`replaceWikiMangledHtml`이 rendered HTML을 버릴 때, 버리기 **전에** 맵을 뽑아야 한다.
+안 그러면 본문 이미지가 전부 `[media: <uuid>]`가 된다 (관측 사례 GS-13251).
+Markdown 복사(`buildDescriptionMarkdown`)도 같은 맵을 받는다.
 
 #### 파일명에 붙는 media UUID
 
@@ -391,7 +419,7 @@ ADF `mediaSingle`의 `layout` 속성이 `wrap-left`/`wrap-right`이면 Jira는 �
 background.js                  # Jira REST 호출, attachment fetch 프록시
 src/jira-media.js              # 첨부파일 매칭, 썸네일 승격, media card, includeVideo
 src/jira-html.js               # escape/sanitize/태그 속성/첨부 URL
-src/jira-adf-restore.js        # ADF 기반 복구 래퍼 (renderMedia 주입)
+src/jira-adf-restore.js        # ADF 기반 복구 래퍼 (renderMedia + mediaIdHints 주입)
 src/jira-issue-parse.js        # parseIssueDescription — 위 단계를 순서대로 실행
 src/adf-html.js                # ADF -> HTML 폴백 (병합 셀 표 복원, docs/adf-table-fallback.md)
 content/description-renderer.js
@@ -422,5 +450,7 @@ content/desc-panel.css         # 미리보기 패널 이미지 max-width / max-h
 - [ ] `[snmp0-]` 등 대괄호 일반 텍스트 → `[media: ...]` placeholder 없이 원문 표시
 - [ ] Cloud에서 폭이 지정된 이미지(예: 475px) → Objectives / 미리보기 패널에서도 컨테이너를
       꽉 채우지 않고 지정 폭으로 표시 (패널이 더 좁으면 패널 폭까지 축소)
+- [ ] 위키 마크업 손상으로 ADF 재렌더가 걸리는 이슈(GS-13251) → 본문 이미지가 `[media: <uuid>]`가
+      아니라 실제 이미지로 표시, 프롬프트 복사에도 `![파일명](파일명)`
 - [ ] Cloud에서 본문 오른쪽에 붙어 있는 이미지(`wrap-right`) → Objectives / 미리보기 패널에서도
       heading 위가 아니라 본문 오른쪽에 표시, 본문이 이미지 옆으로 흐름

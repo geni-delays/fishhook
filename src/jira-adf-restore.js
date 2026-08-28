@@ -29,18 +29,29 @@
 })(typeof self !== 'undefined' ? self : typeof globalThis !== 'undefined' ? globalThis : null, function (deps) {
   'use strict';
 
-  const { matchMediaToAttachment, normalizeAdfMediaNode, createMediaElementHtml } = deps.media;
+  const {
+    matchMediaToAttachment,
+    mediaIdHintsFromHtml,
+    normalizeAdfMediaNode,
+    createMediaElementHtml,
+  } = deps.media;
   const adfHtml = deps.adfHtml;
   const adfMarkdown = deps.adfMarkdown;
 
   // Jira Cloud drops nodes it cannot convert to HTML and leaves
   // `<!-- ADF macro (type = 'table') -->` behind. Tables with merged cells always
   // take that path, so rebuild them from the raw ADF and splice them back in.
-  function adfRenderOptions(attachments, jiraBaseUrl, mediaOptions = {}) {
+  // `mediaIdHints` comes from the rendered HTML this rebuild is replacing - it is what
+  // links an ADF media UUID to an attachment when the node carries no filename.
+  function adfRenderOptions(attachments, jiraBaseUrl, mediaOptions = {}, mediaIdHints) {
     return {
       renderMedia(node) {
         if (!node?.attrs?.id) return '';
-        const attachment = matchMediaToAttachment(normalizeAdfMediaNode(node), attachments);
+        const attachment = matchMediaToAttachment(
+          normalizeAdfMediaNode(node),
+          attachments,
+          mediaIdHints
+        );
         if (!attachment) return '';
         return createMediaElementHtml(attachment, jiraBaseUrl, mediaOptions);
       },
@@ -51,7 +62,9 @@
     const fill = adfHtml?.fillAdfMacroPlaceholders;
     if (!fill || !adf) return html;
 
-    return fill(html, adf, adfRenderOptions(attachments, jiraBaseUrl, mediaOptions));
+    const hints = mediaIdHintsFromHtml(html);
+    const options = adfRenderOptions(attachments, jiraBaseUrl, mediaOptions, hints);
+    return fill(html, adf, options);
   }
 
   // Jira's HTML converter strips `colwidth` from every table it manages to convert, so
@@ -69,7 +82,9 @@
   function restoreCascadedCodeFences(html, adf, attachments, jiraBaseUrl, mediaOptions = {}) {
     const repair = adfHtml?.repairCascadedCodeFences;
     if (!repair || !adf) return html;
-    return repair(html, adf, adfRenderOptions(attachments, jiraBaseUrl, mediaOptions));
+    const hints = mediaIdHintsFromHtml(html);
+    const options = adfRenderOptions(attachments, jiraBaseUrl, mediaOptions, hints);
+    return repair(html, adf, options);
   }
 
   // A code block nested in a list comes back from Jira as an empty code panel plus a
@@ -93,7 +108,8 @@
     if (!isDamaged || !render || !adf) return html;
     if (!isDamaged(html, adf)) return html;
 
-    const rebuilt = render(adf, adfRenderOptions(attachments, jiraBaseUrl, mediaOptions));
+    const hints = mediaIdHintsFromHtml(html);
+    const rebuilt = render(adf, adfRenderOptions(attachments, jiraBaseUrl, mediaOptions, hints));
     // A doc the renderer cannot turn into anything is worse than mangled markup.
     return rebuilt && rebuilt.trim() ? rebuilt : html;
   }
@@ -110,12 +126,14 @@
   // code-block structure the HTML pipeline paints with CSS. Only the body is built
   // here - the `# [KEY] title` header needs i18n labels the service worker cannot
   // load, so the popup assembles it.
-  function buildDescriptionMarkdown(adf, attachments, fallbackText) {
+  function buildDescriptionMarkdown(adf, attachments, fallbackText, mediaIdHints) {
     const render = adfMarkdown?.renderAdfToMarkdown;
     if (render && adf) {
       const markdown = render(adf, {
         resolveMedia: (node) =>
-          node?.attrs?.id ? matchMediaToAttachment(normalizeAdfMediaNode(node), attachments) : null,
+          node?.attrs?.id
+            ? matchMediaToAttachment(normalizeAdfMediaNode(node), attachments, mediaIdHints)
+            : null,
       });
       if (markdown.trim()) return markdown;
     }

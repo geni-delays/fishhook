@@ -250,6 +250,26 @@ Cloud Jira 본문의 heading은 위쪽 여백을 `margin-top: var(--ds-space-250
 인라인 코드는 `<code class="wiki-inline-code">`로 낸다. 스타일시트가 이 클래스로
 인라인 코드 모양을 잡기 때문에, 클래스가 없으면 재렌더한 문서의 코드가 맨몸으로 보인다.
 
+### 이미지: 버리는 HTML에서 짝을 먼저 챙긴다
+
+재렌더 대상 문서의 ADF `media` 노드는 Media Services UUID만 들고 있는 경우가 많다
+(`alt` 없음, `collection` 빈 문자열). 첨부파일 목록은 숫자 ID와 파일명만 있으므로
+UUID↔첨부파일을 이어줄 정보가 **버리려는 rendered HTML에만** 있다.
+
+```html
+<img src=".../attachment/thumbnail/323761"
+     data-attachment-name="image-20260827-074048.png"
+     data-media-services-id="0a17e6e2-45a5-4b74-a841-6c7139bba06d">
+```
+
+그래서 `replaceWikiMangledHtml`은 재렌더 **전에** `mediaIdHintsFromHtml(html)`로
+UUID → `{ attachmentId, filename }` 맵을 뽑아 `adfRenderOptions`에 넘긴다. 이 맵이 없으면
+본문의 모든 이미지가 `[media: <uuid>]` placeholder가 된다 (관측 사례 GS-13251).
+`restoreAdfMacroPlaceholders` / `restoreCascadedCodeFences`도 같은 맵을 넘긴다.
+
+Markdown 복사(`buildDescriptionMarkdown`)도 같은 맵을 받는다 — 없으면 이미지가 `[media]`로 복사된다.
+자세한 매칭 순서는 [jira-media-handling.md](jira-media-handling.md#adf-media-노드-매칭).
+
 ## 수동 검증 체크리스트
 
 - [ ] Cloud Jira: `rowspan`/`colspan` 있는 표 → Objectives·미리보기 모두에 표 표시
@@ -258,6 +278,8 @@ Cloud Jira 본문의 heading은 위쪽 여백을 `margin-top: var(--ds-space-250
 - [ ] 병합 없는 일반 표 → 기존과 동일하게 표시 (회귀 없음)
 - [ ] Jira에서 열 너비를 조정한 **병합 없는** 표 → 같은 비율·같은 폭으로 보임 (renderedFields 경로)
 - [ ] Jira에서 열 너비를 조정한 **병합 있는** 표 → 같은 비율·같은 폭으로 보임 (ADF 복원 경로)
+- [ ] 본문에 `{{...}}`가 새어나와 ADF 재렌더가 걸리는 이슈(GS-13251) → 이미지가 `[media: <uuid>]`가
+      아니라 실제 이미지로 표시, 프롬프트 복사에도 `![파일명](파일명)`으로 들어감
 - [ ] **표만 리사이즈하고 열은 안 건드린** 표 → Jira와 같은 폭, 열은 내용 기준 자동
 - [ ] Objectives(넓은 화면) → 표가 Jira에서 잡은 폭에서 멈추고 화면을 꽉 채우지 않음
 - [ ] 미리보기 패널을 표보다 좁게 줄임 → 표가 따라 줄고 **가로 스크롤이 생기지 않음**

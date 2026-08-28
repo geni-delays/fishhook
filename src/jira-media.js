@@ -81,9 +81,47 @@
     return candidates.length === 1 ? candidates[0] : null;
   }
 
-  function matchMediaToAttachment(media, attachments) {
+  // Cloud's rendered HTML is the only place that ties a Media Services UUID to an
+  // attachment id: `<img src=".../attachment/thumbnail/323761" data-media-services-id="0a17...">`.
+  // The ADF `media` node for that same image carries the UUID and nothing else - no
+  // `alt`, no `collection: "attachment"` - so once the rendered HTML is dropped and the
+  // document redrawn from ADF (`replaceWikiMangledHtml`), no rule below can name the
+  // file and every image turns into `[media: <uuid>]`. Harvest the pairs before the
+  // HTML that holds them is thrown away.
+  const MEDIA_SERVICES_IMG_RE = /<img\b[^>]*\bdata-media-services-id=[^>]*>/gi;
+  const ATTACHMENT_ID_IN_URL_RE =
+    /\/(?:rest\/api\/(?:3|2|latest)\/attachment\/(?:thumbnail|content)|secure\/thumbnails?|secure\/attachment)\/(\d+)/i;
+
+  function mediaIdHintsFromHtml(html) {
+    const hints = new Map();
+    const source = String(html || '');
+    if (!source.includes('data-media-services-id')) return hints;
+
+    for (const tag of source.match(MEDIA_SERVICES_IMG_RE) || []) {
+      const mediaId = getTagAttr(tag, 'data-media-services-id').trim();
+      if (!mediaId || hints.has(mediaId)) continue;
+      const byUrl = ATTACHMENT_ID_IN_URL_RE.exec(getTagAttr(tag, 'src'));
+      const filename = unescapeHtmlText(getTagAttr(tag, 'data-attachment-name')).trim();
+      if (!byUrl && !filename) continue;
+      hints.set(mediaId, { attachmentId: byUrl ? byUrl[1] : '', filename });
+    }
+    return hints;
+  }
+
+  function matchMediaToAttachment(media, attachments, mediaIdHints) {
     const list = Array.isArray(attachments) ? attachments : [];
     if (!media || !list.length) return null;
+
+    // Jira already told us which attachment this UUID is, in the HTML it rendered
+    // for this very document. Trust that over any name comparison below.
+    const hint = media.id ? mediaIdHints?.get?.(String(media.id)) : null;
+    if (hint) {
+      const byHintId =
+        hint.attachmentId && list.find((item) => String(item.id) === String(hint.attachmentId));
+      if (byHintId) return byHintId;
+      const byHintName = hint.filename ? findAttachmentByFilename(hint.filename, list) : null;
+      if (byHintName) return byHintName;
+    }
 
     if (media.collection === 'attachment' && media.id) {
       const byCollectionId = list.find((item) => String(item.id) === String(media.id));
@@ -455,6 +493,7 @@
     walkAdfMediaNodes,
     normalizeAttachmentName,
     findAttachmentByFilename,
+    mediaIdHintsFromHtml,
     matchMediaToAttachment,
     createVideoPlaceholderHtml,
     createMediaElementHtml,

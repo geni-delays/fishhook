@@ -444,3 +444,63 @@ test('prefers the ADF alt over the card filename when both exist', () => {
 
   assert.match(result.html, /content\/307964/);
 });
+
+// GS-13251: `{{LOGMSG}}` survived Cloud's wiki-markup conversion, so the pipeline
+// throws the rendered HTML away and redraws the document from ADF. The ADF media
+// nodes hold only a Media Services UUID, and the attachment list only numeric ids -
+// the pairing lives in the discarded HTML, so it has to be read before the rebuild.
+const THUMB_UUID = '0a17e6e2-45a5-4b74-a841-6c7139bba06d';
+
+test('an ADF rebuild still finds the image behind a UUID-only media node', () => {
+  const renderedThumb =
+    '<p><span class="image-wrap"><a href="/rest/api/3/attachment/content/323761"' +
+    ' title="image-20260827-074048.png"><jira-attachment-thumbnail' +
+    ' filename="image-20260827-074048.png"><img' +
+    ` src="${BASE}/rest/api/3/attachment/thumbnail/323761"` +
+    ' data-attachment-name="image-20260827-074048.png" data-attachment-type="thumbnail"' +
+    ` data-media-services-id="${THUMB_UUID}" data-media-services-type="file"` +
+    ' /></jira-attachment-thumbnail></a></span></p>';
+
+  const result = parse(
+    // `{{LOGMSG}}` leaks into the rendered text but not into the ADF - the damage signal.
+    issue('<ul><li>감사로그의 {{LOGMSG}}에 대상 IP 표시 확인</li></ul>' + renderedThumb, {
+      attachment: [
+        {
+          id: '323761',
+          filename: 'image-20260827-074048.png',
+          mimeType: 'image/png',
+          content: '/rest/api/3/attachment/content/323761',
+        },
+      ],
+      adfContent: [
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [
+                {
+                  type: 'paragraph',
+                  content: [
+                    { type: 'text', text: '감사로그의 ' },
+                    { type: 'text', text: 'LOGMSG', marks: [{ type: 'code' }] },
+                    { type: 'text', text: '에 대상 IP 표시 확인' },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: 'mediaSingle',
+          content: [{ type: 'media', attrs: { id: THUMB_UUID, type: 'file', collection: '' } }],
+        },
+      ],
+    }),
+    { includeMarkdown: true }
+  );
+
+  assert.doesNotMatch(result.html, /fishhook-media-placeholder/, 'no [media: uuid] placeholder');
+  assert.match(result.html, /<img[^>]+src="[^"]*\/attachment\/content\/323761"/);
+  assert.match(result.markdown, /!\[image-20260827-074048\.png\]/, 'the copy prompt names it too');
+});

@@ -33,8 +33,13 @@
     attachmentContentUrl,
     hasRenderableHtml,
   } = deps.html;
-  const { walkAdfMediaNodes, matchMediaToAttachment, createMediaElementHtml, resolveMediaInHtml } =
-    deps.media;
+  const {
+    walkAdfMediaNodes,
+    matchMediaToAttachment,
+    mediaIdHintsFromHtml,
+    createMediaElementHtml,
+    resolveMediaInHtml,
+  } = deps.media;
   const {
     restoreColorMarks,
     restoreAdfMacroPlaceholders,
@@ -57,9 +62,12 @@
 
     const description = json?.fields?.description;
     const adf = description && typeof description === 'object' ? description : null;
+    // Same UUID -> attachment link the HTML pipeline uses: without it a media node
+    // that only carries a UUID copies as a bare `[media]`.
+    const mediaIdHints = mediaIdHintsFromHtml(json?.renderedFields?.description);
     return {
       ...parsed,
-      markdown: buildDescriptionMarkdown(adf, json?.fields?.attachment, parsed.text),
+      markdown: buildDescriptionMarkdown(adf, json?.fields?.attachment, parsed.text, mediaIdHints),
     };
   }
 
