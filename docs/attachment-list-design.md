@@ -91,7 +91,7 @@ Description 패널은 `--adf` 바깥에 붙어서 이 제약이 없다 — **패
 ## 데이터 흐름
 
 ```text
-background.js parseAttachmentList(json, jiraBaseUrl)
+src/jira-issue-parse.js parseAttachmentList(json, jiraBaseUrl)
   -> [{ id, filename, url, mimeType, size, created }]
   -> meta에 실려 FISHHOOK_FETCH_JIRA_CONTENT 응답의 attachments로 전달
 

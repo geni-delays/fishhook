@@ -18,7 +18,7 @@ Cloud Jira에서 **셀 병합(rowspan/colspan)이 있는 표**를 만들면, Obj
 `fields.description`(원본 ADF)에서 해당 노드를 직접 HTML로 만들어 주석 자리에 끼워 넣는다.
 
 ```text
-background.js
+src/jira-issue-parse.js  parseIssueDescription
   -> renderedFields.description  (표 자리에 <!-- ADF macro (type = 'table') --> )
   -> sanitizeHtml
   -> restoreColorMarks           (색상 마크 -> 인라인 color/background-color)
@@ -44,7 +44,7 @@ background.js
 | `normalizeColorMarks(html)` | Jira 색상 마크를 인라인 `color` / `background-color`로 번역 ([아래](#텍스트-색상-마크-복원)) |
 | `hasWikiMarkupDamage(html, adf)` | 렌더 결과에 위키 마크업이 새어나왔는지 판정 ([아래](#위키-마크업으로-뭉개진-본문)) |
 
-`options.renderMedia(mediaNode)`는 호스트(background.js)가 주입한다. `matchMediaToAttachment` → `createMediaElementHtml`로 첨부파일을 찾아 `<img>` / `<video>` / `[VIDEO]`를 만들고, 못 찾으면 `[media: 파일명]` placeholder로 떨어진다. 즉 `includeVideo` 옵션이 복원된 표 안 미디어에도 그대로 적용된다.
+`options.renderMedia(mediaNode)`는 호스트(`src/jira-adf-restore.js` `adfRenderOptions`)가 주입한다. `matchMediaToAttachment` → `createMediaElementHtml`로 첨부파일을 찾아 `<img>` / `<video>` / `[VIDEO]`를 만들고, 못 찾으면 `[media: 파일명]` placeholder로 떨어진다. 즉 `includeVideo` 옵션이 복원된 표 안 미디어에도 그대로 적용된다.
 
 치환 규칙:
 
@@ -131,13 +131,13 @@ node --test test/adf-html.test.js test/background-integration.test.js
 ```
 
 - `test/adf-html.test.js` — 변환기 단위 테스트 (병합 셀, 마크, 이스케이프, 자리표시자 치환 순서)
-- `test/background-integration.test.js` — 실제 `background.js`를 service worker 셰임에 올려 `parseIssueDescription` 결과 검증
+- `test/background-integration.test.js` — 실제 `background.js`를 service worker 셰임에 올려 `importScripts` 배선까지 포함해 `parseIssueDescription` 결과 검증
 
 ## 제한 사항
 
 - **패널이 표보다 좁으면 텍스트 열이 여전히 좁다.** 표가 100%로 눌리면 열도 같이 줄어든다. 작성자가 Jira에서 첫 열을 전체 폭의 13% 정도로 잡았다면 480px 패널에서 그 열은 62px이다. 패널 좌상단 핸들로 넓히면 Jira 원래 크기까지 커지고 거기서 멈춘다.
 - **열 너비를 한 번도 조정하지 않은 표는 폭 정보가 없다.** ADF에 `colwidth`가 안 실리므로 기존대로 `width: 100%` + 내용 기준 자동 배분이다.
-- **`renderedFields`가 아예 비어 있는 경우**는 기존 ADF 평문 폴백([background.js](../background.js) `parseIssueDescription` 마지막 분기)을 그대로 쓴다. 이 경로는 표를 평문으로 납작하게 만든다.
+- **`renderedFields`가 아예 비어 있는 경우**는 기존 ADF 평문 폴백([src/jira-issue-parse.js](../src/jira-issue-parse.js) `parseIssueDescription` 마지막 분기)을 그대로 쓴다. 이 경로는 표를 평문으로 납작하게 만든다.
 - 표 외 다른 `ADF macro` 타입(`expand`, `panel`, `layoutSection` 등)도 ADF에 노드가 있으면 같은 방식으로 복원되지만, 실제 Jira가 어떤 타입에 자리표시자를 내는지는 인스턴스마다 다를 수 있다.
 
 ## 텍스트 색상 마크 복원

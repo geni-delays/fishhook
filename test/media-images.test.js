@@ -6,16 +6,12 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { loadBackground } = require('./helpers/load-background.js');
+const { parseIssueDescription } = require('../src/jira-issue-parse.js');
 
-const bg = loadBackground();
 const BASE = 'https://ims.cloud.genians.com';
 
 function parse(json, options = {}) {
-  return bg.call(`parseIssueDescription(__json, "${BASE}", __options)`, {
-    __json: json,
-    __options: options,
-  });
+  return parseIssueDescription(json, BASE, options);
 }
 
 function paragraph(text) {

@@ -43,10 +43,14 @@ Jira 내용은 브라우저의 **Jira 로그인 세션**(`credentials: 'include'
 
 ```text
 manifest.json                    # MV3, content script 7개 + service worker
-background.js                    # Jira REST 호출, ADF/첨부파일 해석, attachment fetch 프록시
-src/
+background.js                    # storage / fetch / 메시지 계약 (Jira REST, attachment 프록시)
+src/                             # Jira 응답 변환 — chrome API 없음, 단위 테스트 대상
   adf-html.js                    # ADF -> HTML 폴백 (병합 셀 표 복원)
   adf-markdown.js                # ADF -> Markdown (클립보드 복사용)
+  jira-html.js                   # escape/sanitize/태그 속성/첨부 URL 원시 함수
+  jira-media.js                  # 첨부파일 매칭, 썸네일 승격, media card, includeVideo
+  jira-adf-restore.js            # ADF 기반 복구 래퍼 + Markdown 본문
+  jira-issue-parse.js            # parseIssueDescription + 이슈 필드 파서
   issue-key.js                   # Jira 탭 URL -> 이슈 키
   i18n/i18n.js                   # 런타임 i18n (메시지 인라인)
   i18n/{ko,en}.yml               # 번역 원본 (참조용, 런타임 미사용 — AGENTS.md 참고)
@@ -71,7 +75,7 @@ docs/                            # 설계·구현 문서 (docs/README.md 참고)
 node --test
 ```
 
-의존성 없이 Node 내장 테스트 러너만 사용한다. `test/helpers/load-background.js`가 service worker 셰임을 만들어 `background.js`를 그대로 로드한다.
+의존성 없이 Node 내장 테스트 러너만 사용한다. `src/` 모듈은 그대로 `require`해서 검증하고, `test/helpers/load-background.js`는 service worker 셰임을 만들어 `background.js`를 `importScripts` 배선까지 통째로 로드한다.
 
 ## 문서
 

@@ -3,16 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { loadBackground } = require('./helpers/load-background.js');
-
-const bg = loadBackground();
-
-function match(media, attachments) {
-  return bg.call('matchMediaToAttachment(__media, __attachments)', {
-    __media: media,
-    __attachments: attachments,
-  });
-}
+const { matchMediaToAttachment: match } = require('../src/jira-media.js');
 
 const MEDIA_ID = 'f059930b-7143-4a16-9043-2866adb7bb60';
 

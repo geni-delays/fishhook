@@ -35,7 +35,7 @@ Objectives 영역에서만 동영상을 재생한다.
 ## 처리 흐름
 
 ```text
-background.js
+background.js  fetchJiraIssue
   -> Jira REST API (fields=summary,description,attachment, expand=renderedFields)
   -> ADF media 노드 + 첨부파일 목록 매칭
   -> rendered HTML의 error span / 상대 URL 보정
@@ -56,7 +56,7 @@ content/image-lightbox.js
   -> Objectives / 미리보기 패널 안의 <img> 클릭 → 전체화면 오버레이
 ```
 
-## background.js 미디어 해석
+## 미디어 해석 (`src/jira-media.js`)
 
 ### Jira API 요청
 
@@ -209,7 +209,7 @@ error span 치환                # [^uuid] → 미디어
 `(el.textContent || 'media')` 폴백이 걸린다. 결과는 `^uuid` 패턴이 아니므로
 **span 전체가 `media`라는 평문으로 치환되고 플레이어가 사라진다.**
 
-- `background.js`: `UNEMBEDDABLE_SPAN_RE`로 감싼 형태를 **먼저** 치환해 span까지 없앤다.
+- `src/jira-media.js`: `UNEMBEDDABLE_SPAN_RE`로 감싼 형태를 **먼저** 치환해 span까지 없앤다.
   그 다음 평문 형태를 치환한다.
 - `content/description-renderer.js`: `span.error` 안에 이미 해석된 미디어가 있으면
   (`querySelector('[data-fishhook-media-url], .fishhook-media-placeholder, video, img, a')`)
@@ -238,7 +238,7 @@ FISHHOOK_FETCH_JIRA_CONTENT
 ```text
 content/media-loader.js
   -> chrome.runtime.sendMessage({ type: 'FISHHOOK_FETCH_JIRA_ATTACHMENT', url })
-background.js
+background.js  fetchJiraAttachment
   -> 설정된 Jira 호스트의 attachment URL만 허용
   -> fetch(url, { credentials: 'include' })
   -> arrayBufferToBase64() -> { ok, base64, contentType }
@@ -388,7 +388,11 @@ ADF `mediaSingle`의 `layout` 속성이 `wrap-left`/`wrap-right`이면 Jira는 �
 ## 관련 파일
 
 ```text
-background.js                  # ADF/첨부파일 매칭, includeVideo, HTML 보정, attachment fetch
+background.js                  # Jira REST 호출, attachment fetch 프록시
+src/jira-media.js              # 첨부파일 매칭, 썸네일 승격, media card, includeVideo
+src/jira-html.js               # escape/sanitize/태그 속성/첨부 URL
+src/jira-adf-restore.js        # ADF 기반 복구 래퍼 (renderMedia 주입)
+src/jira-issue-parse.js        # parseIssueDescription — 위 단계를 순서대로 실행
 src/adf-html.js                # ADF -> HTML 폴백 (병합 셀 표 복원, docs/adf-table-fallback.md)
 content/description-renderer.js
 content/media-loader.js        # 동영상 hydration (background 경유)

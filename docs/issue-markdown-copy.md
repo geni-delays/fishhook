@@ -132,7 +132,8 @@ retry(3);
 ```text
 src/adf-markdown.js    # ADF -> Markdown, buildIssueMarkdown (background + popup + test 공용)
 src/issue-key.js       # Jira 탭 URL -> 이슈 키, origin 비교 (popup + test 공용)
-background.js          # includeMarkdown 옵션 -> 응답 markdown (본문만)
+src/jira-adf-restore.js # buildDescriptionMarkdown — ADF -> Markdown 본문
+src/jira-issue-parse.js # includeMarkdown 옵션 -> 응답 markdown (본문만)
 content/fisheye-content.js  # FISHHOOK_GET_ISSUE_KEY 응답
 popup/popup.js         # 진입 판별, fetch, 머리말 조립, 클립보드 쓰기
 ```

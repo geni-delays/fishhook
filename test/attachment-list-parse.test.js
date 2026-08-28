@@ -3,22 +3,12 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { loadBackground } = require('./helpers/load-background.js');
+const { parseAttachmentList } = require('../src/jira-issue-parse.js');
 
-const bg = loadBackground();
 const BASE = 'https://jira.example.com';
 
-// The background runs in a vm context, so its objects fail deepStrictEqual's
-// prototype check. Round-tripping through JSON compares by value instead.
 function parse(attachment) {
-  return JSON.parse(
-    JSON.stringify(
-      bg.call('parseAttachmentList(__json, __base)', {
-        __json: { fields: { attachment } },
-        __base: BASE,
-      })
-    )
-  );
+  return parseAttachmentList({ fields: { attachment } }, BASE);
 }
 
 test('returns an empty list when the issue has no attachments', () => {

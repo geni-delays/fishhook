@@ -54,6 +54,25 @@ node --test
     service worker에서는 `importScripts()`, test에서는 `require()`로 로드된다.
     두 경로 모두에서 동작하도록 `globalThis` / `module.exports`를 함께 다룬다.
 
+## src/ 와 background.js 의 경계
+
+`background.js`에는 **storage·network·메시지 계약만** 둔다. Jira 응답을 변환하는
+로직은 `src/`에 있고 chrome API를 쓰지 않는다. 그래서 테스트가 service worker 셰임
+없이 모듈을 바로 `require`할 수 있다 — 새 로직은 이 경계를 따라 넣는다.
+
+| 파일 | 전역 | 의존 |
+|------|------|------|
+| `src/jira-html.js` | `FishHookJiraHtml` | 없음 |
+| `src/jira-media.js` | `FishHookJiraMedia` | jira-html |
+| `src/jira-adf-restore.js` | `FishHookJiraAdfRestore` | jira-media, adf-html, adf-markdown |
+| `src/jira-issue-parse.js` | `FishHookJiraIssueParse` | jira-html, jira-media, jira-adf-restore |
+
+**번들러가 없으므로 의존 순서 = `background.js`의 `importScripts()` 순서다.**
+순서를 틀리면 `node --test`는 통과하고 Chrome에서만 `ReferenceError`가 난다.
+`test/module-wiring.test.js`가 이 순서를 고정하니, 모듈을 추가하면 그 테이블에도
+같이 넣는다. 구조 상세는 [docs/architecture.md](docs/architecture.md)
+"서비스 워커 모듈 구성" 절.
+
 ## 코드 규칙
 
 - 파일 상단에 `'use strict';`.

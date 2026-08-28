@@ -13,7 +13,7 @@ Fisheye 리뷰 페이지 (/cru/...)
     -> 제목/링크/query에서 Jira issue key 추출
     -> chrome.runtime.sendMessage(FISHHOOK_FETCH_JIRA_CONTENT)
 
-  background.js (service worker)
+  background.js (service worker) — storage / fetch / 메시지 계약만
     -> 저장된 Jira origin + 브라우저 Jira 세션
     -> GET /rest/api/{3|2|latest}/issue/{KEY}
          ?fields=summary,description,attachment,project,issuetype,status,fixVersions,versions,
@@ -34,6 +34,33 @@ Fisheye 리뷰 페이지 (/cru/...)
 
 API 버전은 `3` → `2` → `latest` 순으로 시도한다. Cloud와 Server/DC를 한 코드로
 지원하기 위해서다.
+
+## 서비스 워커 모듈 구성
+
+`background.js`는 storage·network·메시지 계약만 담당하고, Jira 응답을 변환하는
+로직은 전부 `src/`에 있다. 번들러가 없으므로 **의존 순서 = `importScripts()` 순서**다.
+순서를 틀리면 테스트는 통과하고 Chrome에서만 터진다 — `test/module-wiring.test.js`가
+이 순서를 고정한다.
+
+```text
+src/adf-html.js          FishHookAdfHtml          ADF -> HTML 렌더러/복구 (의존 없음)
+src/adf-markdown.js      FishHookAdfMarkdown      ADF -> Markdown (의존 없음)
+src/jira-html.js         FishHookJiraHtml         escape/sanitize/태그 속성/첨부 URL/ADF 평문
+src/jira-media.js        FishHookJiraMedia        <- jira-html
+                                                  첨부 매칭, 썸네일 승격, media card,
+                                                  "Unable to embed resource" 치환
+src/jira-adf-restore.js  FishHookJiraAdfRestore   <- jira-media, adf-html, adf-markdown
+                                                  ADF 기반 복구 래퍼 + Markdown 본문
+src/jira-issue-parse.js  FishHookJiraIssueParse   <- jira-html, jira-media, jira-adf-restore
+                                                  parseIssueDescription + 필드 파서들
+background.js            (전역 없음)                normalizeBaseUrl, getJiraBaseUrl,
+                                                  fetchJiraIssue, fetchJiraAttachment,
+                                                  isAllowedJiraAttachmentUrl, 메시지 리스너
+```
+
+각 `src/` 모듈은 UMD 헤더로 감싸 두 경로 모두에서 로드된다 — service worker에서는
+`importScripts()`가 `root.FishHook*`을 읽고, 테스트에서는 `require()`가 같은 객체를
+돌려준다. 그래서 순수 로직 테스트는 서비스 워커 셰임 없이 모듈을 바로 `require`한다.
 
 ## 표시 위치 두 가지
 
@@ -70,7 +97,7 @@ fetch 실패 코드: `INVALID_ISSUE_KEY`, `JIRA_URL_NOT_CONFIGURED`,
 
 ## Description HTML 파이프라인
 
-`background.js` `parseIssueDescription`:
+`src/jira-issue-parse.js` `parseIssueDescription`:
 
 ```text
 renderedFields.description
@@ -129,9 +156,10 @@ node --test
 | 파일 | 범위 |
 |------|------|
 | `test/adf-html.test.js` | ADF → HTML 변환기 (병합 셀, 마크, 색상 마크 번역, 이스케이프, 자리표시자 치환) |
-| `test/background-integration.test.js` | 실제 `background.js`를 셰임에 올려 `parseIssueDescription` 검증 |
-| `test/attachment-matching.test.js` | ADF media ↔ 첨부파일 매칭 6단계 |
-| `test/attachment-list-parse.test.js` | `parseAttachmentList` — Cloud/Server content URL, 결측값 |
+| `test/background-integration.test.js` | 실제 `background.js`를 셰임에 올려 `importScripts` 배선까지 포함해 `parseIssueDescription` 검증 |
+| `test/module-wiring.test.js` | `importScripts()` 의존 순서와 각 `src/` 모듈의 전역 등록 |
+| `test/attachment-matching.test.js` | ADF media ↔ 첨부파일 매칭 6단계 (`src/jira-media.js`) |
+| `test/attachment-list-parse.test.js` | `parseAttachmentList` — Cloud/Server content URL, 결측값 (`src/jira-issue-parse.js`) |
 | `test/attachment-list.test.js` | 첨부 목록 HTML 빌더, 타입 분류, 크기·날짜 포맷 |
 | `test/attachment-transfer.test.js` | 첨부 바이트의 base64 왕복 (메시지 경계 JSON 직렬화) |
 | `test/media-images.test.js` | 썸네일 승격, media card 치환, `includeVideo` |
@@ -142,3 +170,20 @@ node --test
 
 UI(Objectives 주입, 패널, 라이트박스)는 자동 테스트가 없다. 각 문서 하단의
 수동 검증 체크리스트로 확인한다.
+
+## 수동 검증 체크리스트
+
+`src/` 모듈 분할·`importScripts()` 순서·메시지 계약을 건드렸을 때 확인한다.
+`node --test`는 배선 순서를 `test/module-wiring.test.js`로만 잡으므로,
+service worker가 실제로 뜨는지는 브라우저에서 봐야 한다.
+
+- [ ] `chrome://extensions`에서 확장을 새로고침한다.
+- [ ] **오류 표시가 없다.** service worker가 `ReferenceError`로 죽으면
+      `importScripts()` 순서가 틀린 것이다 — "Service Worker (비활성)" 옆
+      "오류" 버튼으로 스택을 확인한다.
+- [ ] service worker 콘솔에서 `self.FishHookJiraIssueParse`가 객체로 찍힌다.
+- [ ] Fisheye 리뷰 페이지에서 Objectives 아이콘 버튼 → 본문·이미지·동영상·표가
+      모두 예전과 같이 나온다.
+- [ ] 툴바 팝업 → 미리보기 패널에서 동영상이 `[VIDEO]` placeholder로 나온다.
+- [ ] 툴바 팝업 → Markdown 복사가 본문·표·코드블록을 그대로 담는다.
+- [ ] 본문 하단 첨부파일 목록과 이미지 클릭 라이트박스가 동작한다.
