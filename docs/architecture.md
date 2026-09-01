@@ -29,11 +29,17 @@ Fisheye 리뷰 페이지 (/cru/...)
   content/image-lightbox.js        -> 클릭 전체화면 오버레이 (이미지/PDF/텍스트)
   content/attachment-list.js       -> 본문 하단 첨부파일 목록 + 타입별 미리보기
   content/issue-meta.js            -> 이슈 타입/상태/Fix·Affects versions/TS 이슈 줄 (배너·패널 공용)
+  content/toast-action.js          -> 로그인 안내 토스트의 링크 노출 여부·주소 결정 (DOM 접근 없음)
     -> Objectives 영역 주입 또는 우측 하단 패널 렌더
 ```
 
 API 버전은 `3` → `2` → `latest` 순으로 시도한다. Cloud와 Server/DC를 한 코드로
-지원하기 위해서다.
+지원하기 위해서다. 세 번 모두 `fetch`가 예외로 끝나면 서버에 닿지 못한 것이므로
+`JIRA_UNREACHABLE`을 돌려주고, `404`를 받았으면 `/rest/api/{version}/myself`로 세션을
+확인해 로그인 문제(`JIRA_LOGIN_REQUIRED`)와 이슈 문제(`JIRA_ISSUE_NOT_FOUND`)를 가른다
+— Jira Cloud는 미로그인 요청에도 `404`를 주기 때문이다. 셋 모두 응답은 받았지만
+본문이 없는 `DESCRIPTION_NOT_FOUND`와 구분된다
+([objectives-icon-button-design.md](./objectives-icon-button-design.md) "fetch 실패 코드").
 
 ## 서비스 워커 모듈 구성
 
@@ -167,6 +173,8 @@ node --test
 | `test/adf-markdown.test.js` | ADF → Markdown (병합 셀 펼침, 코드 펜스, media 자리표시자, 머리말 조립) |
 | `test/issue-key.test.js` | Jira 탭 URL → 이슈 키, origin 비교 |
 | `test/issue-meta.test.js` | 이슈 메타 줄 HTML 빌더 (타입·상태 lozenge·버전/TS 태그, 이스케이프) |
+| `test/toast-action.test.js` | 로그인 안내 토스트 링크 — 대상 오류, 이슈 URL/기본 경로 우선순위, 스킴 차단 |
+| `test/jira-fetch-errors.test.js` | fetch 실패 코드 구분 — 연결 실패, `404` + 세션 확인(로그인 / 이슈 없음), 본문 없음 |
 
 UI(Objectives 주입, 패널, 라이트박스)는 자동 테스트가 없다. 각 문서 하단의
 수동 검증 체크리스트로 확인한다.

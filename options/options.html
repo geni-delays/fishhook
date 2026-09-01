@@ -125,6 +125,37 @@
         </label>
       </section>
 
+      <section
+        class="settings-card toggle-card experimental-card"
+        aria-labelledby="experimental-title"
+      >
+        <div class="card-heading">
+          <h2 id="experimental-title">
+            <span class="experimental-icon" aria-hidden="true">🧪</span>
+            <span data-i18n="options.experimental.label">실험적 기능</span>
+          </h2>
+        </div>
+
+        <label class="toggle-row" for="experimental-features">
+          <input id="experimental-features" type="checkbox" />
+          <span data-i18n="options.experimental.enable">
+            아직 개발중인 기능을 사용합니다.
+          </span>
+        </label>
+
+        <p class="experimental-list-label" data-i18n="options.experimental.listLabel">
+          현재 실험 중인 기능
+        </p>
+        <ul class="experimental-list">
+          <li>
+            <span class="experimental-item-name" data-i18n="options.experimental.items.loginLink">
+              Jira 로그인 안내 토스트의 로그인 링크와 복귀 시 자동 재시도
+            </span>
+            <span class="experimental-item-meta">v0.14.0 · 2026-09-01</span>
+          </li>
+        </ul>
+      </section>
+
       <section class="settings-card language-card" aria-labelledby="language-title">
         <div class="card-heading">
           <h2 id="language-title" data-i18n="options.language.label">언어</h2>

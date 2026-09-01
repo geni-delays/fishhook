@@ -40,6 +40,12 @@ function describePreviewError(res, lastErrorMsg) {
   if (res?.error === 'JIRA_URL_NOT_CONFIGURED') {
     return t('popup.errors.jiraUrlRequired');
   }
+  if (res?.error === 'JIRA_ISSUE_NOT_FOUND') {
+    return t('popup.errors.issueNotFound').replace('{key}', res.issueKey || '');
+  }
+  if (res?.error === 'JIRA_UNREACHABLE') {
+    return t('popup.errors.jiraUnreachable');
+  }
   if (res?.error === 'DESCRIPTION_NOT_FOUND') {
     return t('popup.errors.descriptionNotFound');
   }

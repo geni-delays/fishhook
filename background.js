@@ -58,6 +58,9 @@ async function getTsJiraBaseUrl() {
   return normalizeBaseUrl(data[TS_JIRA_URL_STORAGE_KEY], { keepPath: true });
 }
 
+// Cloud and Server/DC answer on different API versions, so each is tried in turn.
+const ATTEMPT_VERSIONS = ['3', '2', 'latest'];
+
 async function fetchJiraIssue(issueKey, options = {}) {
   const includeVideo = options.includeVideo !== false;
   const includeMarkdown = options.includeMarkdown === true;
@@ -74,7 +77,9 @@ async function fetchJiraIssue(issueKey, options = {}) {
   const tsJiraBaseUrl = await getTsJiraBaseUrl();
   const issueUrl = `${jiraBaseUrl}/browse/${encodeURIComponent(key)}`;
 
-  for (const version of ['3', '2', 'latest']) {
+  let networkErrors = 0;
+  let sawNotFound = false;
+  for (const version of ATTEMPT_VERSIONS) {
     const apiUrl = `${jiraBaseUrl}/rest/api/${version}/issue/${encodeURIComponent(
       key
     )}?fields=summary,description,attachment,project,issuetype,status,fixVersions,versions,${TS_ISSUE_FIELD_ID}&expand=renderedFields`;
@@ -90,10 +95,22 @@ async function fetchJiraIssue(issueKey, options = {}) {
         return { ok: false, error: 'JIRA_LOGIN_REQUIRED', issueKey: key, issueUrl };
       }
 
+      // Jira Cloud answers an anonymous REST request with 404, not 401 — it
+      // refuses to say whether the issue exists. So a 404 is not conclusive on
+      // its own; the session gets checked once the versions are exhausted.
+      if (response.status === 404) {
+        sawNotFound = true;
+      }
+
       if (!response.ok) {
+        // The status alone cannot tell a wrong base URL (a 404 from a stripped
+        // context path) from an issue key that does not exist there, so the
+        // requested URL goes into the log too.
         console.info(LOG, 'Jira API returned non-ok status.', {
           version,
           status: response.status,
+          issueKey: key,
+          apiUrl,
         });
         continue;
       }
@@ -134,11 +151,63 @@ async function fetchJiraIssue(issueKey, options = {}) {
         };
       }
     } catch (error) {
-      console.warn(LOG, 'Jira fetch failed.', { version, error: String(error) });
+      // fetch only throws when the request never got an answer — wrong host,
+      // DNS failure, VPN down, connection refused.
+      networkErrors += 1;
+      console.warn(LOG, 'Jira fetch failed.', {
+        version,
+        error: String(error),
+        issueKey: key,
+        apiUrl,
+      });
+    }
+  }
+
+  // Every attempt failed to reach the server, so the issue may well exist and
+  // have a description. Saying "description not found" here sends the user
+  // looking at the wrong thing.
+  if (networkErrors === ATTEMPT_VERSIONS.length) {
+    return { ok: false, error: 'JIRA_UNREACHABLE', issueKey: key, issueUrl };
+  }
+
+  if (sawNotFound) {
+    const session = await checkJiraSession(jiraBaseUrl);
+    if (session === 'anonymous') {
+      return { ok: false, error: 'JIRA_LOGIN_REQUIRED', issueKey: key, issueUrl };
+    }
+    if (session === 'active') {
+      // The session is fine, so the 404 was about this issue: it does not exist
+      // on this site, or this account cannot see it.
+      return { ok: false, error: 'JIRA_ISSUE_NOT_FOUND', issueKey: key, issueUrl };
     }
   }
 
   return { ok: false, error: 'DESCRIPTION_NOT_FOUND', issueKey: key, issueUrl };
+}
+
+// Is the browser logged in to this Jira? Used only to read a 404, which Jira
+// Cloud returns both for "no such issue" and for "not logged in".
+async function checkJiraSession(jiraBaseUrl) {
+  for (const version of ATTEMPT_VERSIONS) {
+    try {
+      const response = await fetch(`${jiraBaseUrl}/rest/api/${version}/myself`, {
+        credentials: 'include',
+        redirect: 'follow',
+        headers: { Accept: 'application/json' },
+      });
+
+      if (response.status === 401 || response.status === 403) return 'anonymous';
+      if (!response.ok) continue;
+      // Cloud sends an anonymous browser to id.atlassian.com and Server/DC to its
+      // own login form — either way the body is HTML, not the account JSON.
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) return 'anonymous';
+      return 'active';
+    } catch (error) {
+      console.warn(LOG, 'Jira session check failed.', { version, error: String(error) });
+    }
+  }
+  return 'unknown';
 }
 
 function isAllowedJiraAttachmentUrl(url, jiraBaseUrl) {

@@ -13,6 +13,8 @@
   const SHOW_OBJECTIVES_BUTTON_KEY = 'fishhook.showObjectivesButton';
   const SHOW_DESC_PANEL_FAB_KEY = 'fishhook.showDescriptionPanelFab';
   const AUTO_LOAD_OBJECTIVES_KEY = 'fishhook.autoLoadObjectives';
+  // Off by default: everything behind this flag is still being tried out.
+  const EXPERIMENTAL_FEATURES_KEY = 'fishhook.experimentalFeatures';
   // The Objectives markup can land after document_idle on slower reviews, so the
   // auto load keeps looking for a while instead of giving up on the first miss.
   const AUTO_LOAD_RETRY_MS = 500;
@@ -34,9 +36,15 @@
   let objectivesRetryTimer = null;
   let objectivesInjectTimer = null;
   let objectivesAutoLoadEnabled = false;
+  let experimentalEnabled = false;
   let autoLoadStarted = false;
   let autoLoadDone = false;
   let autoLoadRetryTimer = null;
+  // Set while the login toast is up: the user is logging in on another tab, and
+  // coming back here should retry rather than make them click again.
+  let loginRetryPending = false;
+  let loginRetryBound = false;
+  let loginRetryRunning = false;
 
   const messages = {
     ko: {
@@ -51,6 +59,13 @@
       tsIssue: 'TS issue',
       jiraUrlRequired: 'Jira 경로가 설정되어 있지 않습니다. 환경설정에서 Jira 경로를 먼저 입력해 주세요.',
       loginRequired: 'Jira에 로그인되어 있지 않습니다. Jira에 먼저 로그인한 뒤 다시 시도해 주세요.',
+      loginRequiredReturn:
+        'Jira에 로그인되어 있지 않습니다. 로그인한 뒤 이 탭으로 돌아오면 자동으로 다시 불러옵니다.',
+      loginRequiredAction: 'Jira 로그인 열기',
+      jiraUnreachable:
+        'Jira({host})에 연결하지 못했습니다. 환경설정의 Jira 경로와 VPN·네트워크 연결을 확인해 주세요.',
+      issueNotFound: '{key} 이슈를 Jira에서 찾을 수 없거나 볼 권한이 없습니다.',
+      toastCloseAria: '알림 닫기',
       issueKeyNotFound: 'Fisheye 화면에서 Jira 이슈 키를 찾지 못했습니다.',
       targetNotFound: 'Objectives 영역을 찾지 못했습니다.',
       loadFailed: 'Jira 내용을 불러오지 못했습니다.',
@@ -86,6 +101,13 @@
       tsIssue: 'TS issue',
       jiraUrlRequired: 'The Jira URL is not set. Add the Jira URL in settings first.',
       loginRequired: 'You are not logged in to Jira. Log in to Jira first, then try again.',
+      loginRequiredReturn:
+        'You are not logged in to Jira. Log in, then come back to this tab — it reloads by itself.',
+      loginRequiredAction: 'Open Jira login',
+      jiraUnreachable:
+        'Could not reach Jira ({host}). Check the Jira URL in settings and your VPN/network connection.',
+      issueNotFound: 'Jira has no issue {key}, or your account cannot see it.',
+      toastCloseAria: 'Dismiss notification',
       issueKeyNotFound: 'Could not find a Jira issue key on this Fisheye page.',
       targetNotFound: 'Could not find the Objectives area.',
       loadFailed: 'Could not load Jira content.',
@@ -229,6 +251,16 @@
     } catch (error) {
       console.warn(LOG, 'Failed to read Objectives button setting.', error);
       return true;
+    }
+  }
+
+  async function getExperimentalFeatures() {
+    try {
+      const data = await chrome.storage.sync.get(EXPERIMENTAL_FEATURES_KEY);
+      return data[EXPERIMENTAL_FEATURES_KEY] === true;
+    } catch (error) {
+      console.warn(LOG, 'Failed to read experimental features setting.', error);
+      return false;
     }
   }
 
@@ -496,22 +528,106 @@
       .replace(/"/g, '&quot;');
   }
 
-  function showToast(message, kind = 'error') {
+  function hideToast(toast) {
+    window.clearTimeout(toast._hideTimer);
+    toast._hideTimer = null;
+    toast.classList.remove('fishhook-toast--visible');
+  }
+
+  // The login toast never auto-hides, so anything that resolves the error has to
+  // clear it — the auto load retries after the user logs in, and leaving the
+  // toast there would show the content and the complaint at the same time.
+  function dismissToast() {
+    loginRetryPending = false;
+    const toast = document.getElementById('fishhook-toast');
+    if (toast) hideToast(toast);
+  }
+
+  // Jira's login page can only send the browser back to Jira, never to Fisheye,
+  // so the login link leaves the user on the issue in another tab. This picks
+  // them up when they switch back: the cookie is set by then, so the fetch just
+  // has to run again — no page reload needed.
+  function armLoginRetry() {
+    loginRetryPending = true;
+    if (loginRetryBound) return;
+    loginRetryBound = true;
+    document.addEventListener('visibilitychange', retryAfterLogin);
+    window.addEventListener('focus', retryAfterLogin);
+  }
+
+  async function retryAfterLogin() {
+    if (!loginRetryPending || loginRetryRunning) return;
+    if (document.visibilityState !== 'visible') return;
+    // The user restored the original body or loaded it another way in the
+    // meantime — nothing left to retry.
+    if (objectivesInjected) {
+      loginRetryPending = false;
+      return;
+    }
+
+    loginRetryRunning = true;
+    try {
+      // A failure re-arms this through showFetchError, so a user who has not
+      // logged in yet simply gets the same toast back.
+      loginRetryPending = false;
+      await loadJiraIntoObjectives({ auto: true });
+    } catch (error) {
+      console.warn(LOG, 'Retry after login failed.', error);
+    } finally {
+      loginRetryRunning = false;
+    }
+  }
+
+  // `options` turns the plain notification into an action toast:
+  // `{ actionUrl, actionLabel, closeLabel }` adds a link and a close button, and
+  // such a toast never auto-hides — five seconds is not enough to notice it and
+  // click the link before it disappears.
+  function showToast(message, kind = 'error', options = {}) {
     let toast = document.getElementById('fishhook-toast');
     if (!toast) {
       toast = document.createElement('div');
       toast.id = 'fishhook-toast';
       toast.className = 'fishhook-toast';
-      toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
       document.body.appendChild(toast);
     }
+    toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
     toast.dataset.kind = kind;
-    toast.textContent = message;
+    // The element is reused across toasts, so the previous action must go.
+    toast.textContent = '';
+
+    const text = document.createElement('span');
+    text.className = 'fishhook-toast__text';
+    text.textContent = message;
+    toast.appendChild(text);
+
+    const hasAction = Boolean(options.actionUrl && options.actionLabel);
+    if (hasAction) {
+      const link = document.createElement('a');
+      link.className = 'fishhook-toast__action';
+      link.href = options.actionUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = options.actionLabel;
+      toast.appendChild(link);
+
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'fishhook-toast__close';
+      close.textContent = '\u00d7';
+      close.setAttribute('aria-label', options.closeLabel || '');
+      // Closing the toast is the user calling it off, so the pending retry goes
+      // with it — not just the box.
+      close.addEventListener('click', dismissToast);
+      toast.appendChild(close);
+    }
+
+    toast.classList.toggle('fishhook-toast--action', hasAction);
     toast.classList.add('fishhook-toast--visible');
+
     window.clearTimeout(toast._hideTimer);
-    toast._hideTimer = window.setTimeout(() => {
-      toast.classList.remove('fishhook-toast--visible');
-    }, kind === 'error' ? 5200 : 3200);
+    toast._hideTimer = hasAction
+      ? null
+      : window.setTimeout(() => hideToast(toast), kind === 'error' ? 5200 : 3200);
   }
 
   function restoreObjectivesBody() {
@@ -643,16 +759,55 @@
     });
   }
 
-  function showFetchError(result) {
+  function showFetchError(result, jiraBaseUrl) {
     if (result.error === 'JIRA_URL_NOT_CONFIGURED') {
       showToast(t('jiraUrlRequired'), 'error');
       return;
     }
+    // The login branch must not depend on toast-action.js being loaded: if it
+    // ever goes missing the user still gets the login message, just without the
+    // link. Guarding the whole branch on the module dropped this case all the
+    // way down to the generic "could not load" toast.
     if (result.error === 'JIRA_LOGIN_REQUIRED' || result.error === 'JIRA_PERMISSION_REQUIRED') {
-      showToast(t('loginRequired'), 'error');
+      // Experimental: the link out to Jira and the retry-on-return that goes with
+      // it. With the flag off this stays the plain message it has always been.
+      const loginUrl = experimentalEnabled
+        ? window.FishHookToastAction?.resolveLoginUrl(result, jiraBaseUrl)
+        : null;
+      if (loginUrl) armLoginRetry();
+      showToast(
+        // With a link the user leaves for another tab, so the message says what
+        // happens when they come back instead of "try again".
+        loginUrl ? t('loginRequiredReturn') : t('loginRequired'),
+        'error',
+        loginUrl
+          ? {
+              actionUrl: loginUrl,
+              actionLabel: t('loginRequiredAction'),
+              closeLabel: t('toastCloseAria'),
+            }
+          : {}
+      );
+      return;
+    }
+    if (result.error === 'JIRA_ISSUE_NOT_FOUND') {
+      showToast(t('issueNotFound').replace('{key}', result.issueKey || ''), 'error');
+      return;
+    }
+    if (result.error === 'JIRA_UNREACHABLE') {
+      const host = jiraHostOf(result.issueUrl) || jiraHostOf(jiraBaseUrl) || 'Jira';
+      showToast(t('jiraUnreachable').replace('{host}', host), 'error');
       return;
     }
     showToast(t('loadFailed'), 'error');
+  }
+
+  function jiraHostOf(url) {
+    try {
+      return new URL(String(url || '')).host;
+    } catch (_) {
+      return '';
+    }
   }
 
   function getDescPanelLabels() {
@@ -714,6 +869,7 @@
     });
 
     const data = await fetchJiraContent(issueKey, { includeVideo: false });
+    if (data.ok) dismissToast();
     const payload = data.ok ? data : { ok: false, html: '', text: '', error: data.error };
     window.FishHookDescPanel?.updateAfterFetch(
       data,
@@ -810,9 +966,10 @@
     const result = await fetchJiraContent(issueKey);
     if (!result.ok) {
       restoreObjectivesBody();
-      showFetchError(result);
+      showFetchError(result, jiraBaseUrl);
       return;
     }
+    dismissToast();
     showObjectivesContent(result, issueKey, result.issueUrl || issueUrl);
   }
 
@@ -1011,6 +1168,7 @@
     const fisheyeBaseUrl = await getConfiguredFisheyeBaseUrl();
     objectivesLoadEnabled = await getShowObjectivesButton();
     objectivesAutoLoadEnabled = await getAutoLoadObjectives();
+    experimentalEnabled = await getExperimentalFeatures();
     syncObjectivesButton(fisheyeBaseUrl);
     syncObjectivesAutoLoad(fisheyeBaseUrl);
 
@@ -1032,6 +1190,13 @@
           syncObjectivesAutoLoad(nextFisheyeBaseUrl);
           syncObjectivesButton(nextFisheyeBaseUrl);
         });
+      }
+
+      if (changes[EXPERIMENTAL_FEATURES_KEY]) {
+        experimentalEnabled = changes[EXPERIMENTAL_FEATURES_KEY].newValue === true;
+        // A toast raised under the old setting would keep a retry armed that the
+        // user just turned off.
+        if (!experimentalEnabled) dismissToast();
       }
 
       if (changes[FISHEYE_URL_STORAGE_KEY]) {

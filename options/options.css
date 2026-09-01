@@ -226,6 +226,66 @@ input:not([type='checkbox']).is-invalid:focus {
   margin-top: 18px;
 }
 
+/* The flask marks the card as opt-in territory; the dashed border keeps it from
+   reading as one more settled setting. */
+.experimental-card {
+  border-style: dashed;
+  border-color: var(--fh-border-strong);
+}
+
+.experimental-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.experimental-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.experimental-list-label {
+  margin: 18px 0 8px;
+  color: var(--fh-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.experimental-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--fh-border);
+}
+
+.experimental-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--fh-border);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.experimental-item-name {
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* Version and date, so it is clear how long a thing has been in the list. */
+.experimental-item-meta {
+  flex: 0 0 auto;
+  color: var(--fh-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .toggle-row {
   display: flex;
   align-items: center;

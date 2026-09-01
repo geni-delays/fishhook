@@ -34,9 +34,11 @@ Fisheye 리뷰 제목에서 Jira 이슈 키를 찾아, Jira REST API로 받아�
 | Objectives 버튼 | `fishhook.showObjectivesButton` | Objectives 아이콘 버튼 표시 (기본 켬) |
 | Jira 자동 렌더링 | `fishhook.autoLoadObjectives` | 리뷰 페이지를 열면 버튼 없이 Objectives에 자동 표시 (기본 끔) |
 | 미리보기 FAB | `fishhook.showDescriptionPanelFab` | 우측 하단 플로팅 버튼 표시 (기본 끔) |
+| 🧪 실험적 기능 | `fishhook.experimentalFeatures` | 다듬는 중인 기능을 켠다 (기본 끔). 현재 목록은 환경설정 카드 안에 표시 |
 | 언어 | `fishhook.language` | `auto` / `en` / `ko` |
 
 Jira 내용은 브라우저의 **Jira 로그인 세션**(`credentials: 'include'`)으로 가져온다. Jira에 로그인되어 있지 않으면 오류 패널이 뜬다.
+실험적 기능을 켜면 그 안내에 Jira 로그인 링크가 붙고, 로그인 후 Fisheye 탭으로 돌아왔을 때 자동으로 다시 불러온다.
 
 자세한 동작은 [options-page-design.md](docs/options-page-design.md) 참고.
 

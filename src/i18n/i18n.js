@@ -30,6 +30,9 @@
       'popup.errors.descriptionNotFound': 'Jira Description is empty or could not be loaded.',
       'popup.errors.loginRequired':
         'You are not logged in to Jira. Log in to Jira first, then try again.',
+      'popup.errors.jiraUnreachable':
+        'Could not reach Jira. Check the Jira URL in settings and your VPN/network connection.',
+      'popup.errors.issueNotFound': 'Jira has no issue {key}, or your account cannot see it.',
       'popup.errors.previewError': 'Could not open the Description preview.',
       'popup.errors.generic':
         'Could not open the Description preview. Try again on a Fisheye review page.',
@@ -59,6 +62,13 @@
         'Show Jira content in Objectives automatically, without clicking the button',
       'options.descPanelFab.label': 'Description preview button',
       'options.descPanelFab.enable': 'Show Description preview button (📖) at the bottom-right of Fisheye',
+      'options.experimental.label': 'Experimental features',
+      'options.experimental.enable': 'Turn on features that are still in development.',
+      'options.experimental.listLabel': 'Currently experimental',
+      'options.experimental.items.loginLink':
+        'Login link on the Jira login toast, and the automatic retry when you come back',
+      'toast.experimentalEnabled': 'Experimental features are on.',
+      'toast.experimentalDisabled': 'Experimental features are off.',
       'toast.saved': 'Saved.',
       'toast.languageChanged': 'Language changed.',
       'toast.invalidJiraUrl': 'Check the Jira URL.',
@@ -85,6 +95,13 @@
       'objectives.tsIssue': 'TS issue',
       'objectives.jiraUrlRequired': 'The Jira URL is not set. Add the Jira URL in settings first.',
       'objectives.loginRequired': 'You are not logged in to Jira. Log in to Jira first, then try again.',
+      'objectives.loginRequiredReturn':
+        'You are not logged in to Jira. Log in, then come back to this tab — it reloads by itself.',
+      'objectives.loginRequiredAction': 'Open Jira login',
+      'objectives.jiraUnreachable':
+        'Could not reach Jira ({host}). Check the Jira URL in settings and your VPN/network connection.',
+      'objectives.issueNotFound': 'Jira has no issue {key}, or your account cannot see it.',
+      'objectives.toastCloseAria': 'Dismiss notification',
       'objectives.issueKeyNotFound': 'Could not find a Jira issue key on this Fisheye page.',
       'objectives.targetNotFound': 'Could not find the Objectives area.',
       'objectives.loadFailed': 'Could not load Jira content.',
@@ -118,6 +135,9 @@
       'popup.errors.descriptionNotFound': 'Jira Description이 비어 있거나 가져오지 못했습니다.',
       'popup.errors.loginRequired':
         'Jira에 로그인되어 있지 않습니다. Jira에 먼저 로그인한 뒤 다시 시도해 주세요.',
+      'popup.errors.jiraUnreachable':
+        'Jira에 연결하지 못했습니다. 환경설정의 Jira 경로와 VPN·네트워크 연결을 확인해 주세요.',
+      'popup.errors.issueNotFound': '{key} 이슈를 Jira에서 찾을 수 없거나 볼 권한이 없습니다.',
       'popup.errors.previewError': 'Description 미리보기를 열지 못했습니다.',
       'popup.errors.generic':
         'Description 미리보기를 열지 못했습니다. Fisheye 리뷰 페이지에서 다시 시도해 주세요.',
@@ -147,6 +167,13 @@
         '버튼을 누르지 않아도 Objectives에 Jira 내용을 자동으로 표시',
       'options.descPanelFab.label': 'Description 미리보기 버튼',
       'options.descPanelFab.enable': 'Fisheye 우하단에 Description 미리보기 버튼(📖) 표시',
+      'options.experimental.label': '실험적 기능',
+      'options.experimental.enable': '아직 개발중인 기능을 사용합니다.',
+      'options.experimental.listLabel': '현재 실험 중인 기능',
+      'options.experimental.items.loginLink':
+        'Jira 로그인 안내 토스트의 로그인 링크와 복귀 시 자동 재시도',
+      'toast.experimentalEnabled': '실험적 기능을 켰습니다.',
+      'toast.experimentalDisabled': '실험적 기능을 껐습니다.',
       'toast.saved': '저장했습니다.',
       'toast.languageChanged': '언어를 변경했습니다.',
       'toast.invalidJiraUrl': 'Jira 경로를 확인해 주세요.',
@@ -174,6 +201,13 @@
         'Jira 경로가 설정되어 있지 않습니다. 환경설정에서 Jira 경로를 먼저 입력해 주세요.',
       'objectives.loginRequired':
         'Jira에 로그인되어 있지 않습니다. Jira에 먼저 로그인한 뒤 다시 시도해 주세요.',
+      'objectives.loginRequiredReturn':
+        'Jira에 로그인되어 있지 않습니다. 로그인한 뒤 이 탭으로 돌아오면 자동으로 다시 불러옵니다.',
+      'objectives.loginRequiredAction': 'Jira 로그인 열기',
+      'objectives.jiraUnreachable':
+        'Jira({host})에 연결하지 못했습니다. 환경설정의 Jira 경로와 VPN·네트워크 연결을 확인해 주세요.',
+      'objectives.issueNotFound': '{key} 이슈를 Jira에서 찾을 수 없거나 볼 권한이 없습니다.',
+      'objectives.toastCloseAria': '알림 닫기',
       'objectives.issueKeyNotFound': 'Fisheye 화면에서 Jira 이슈 키를 찾지 못했습니다.',
       'objectives.targetNotFound': 'Objectives 영역을 찾지 못했습니다.',
       'objectives.loadFailed': 'Jira 내용을 불러오지 못했습니다.',

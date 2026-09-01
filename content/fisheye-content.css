@@ -899,3 +899,84 @@ body.fishhook-image-lightbox-active {
   opacity: 1;
   transform: translateY(0);
 }
+
+/* An action toast has a link to click, so it has to take pointer events and
+   stay on screen until the user dismisses it.
+
+   The message is a full sentence and the button label never wraps, so putting
+   them side by side squeezed the text into a ragged two or three lines. The
+   message gets the full width instead, and the action sits on its own row:
+
+     +-------------------------------+
+     | Jira에 로그인되어 있지 않습니다.  x |
+     | Jira에 먼저 로그인한 뒤 …          |
+     |            [ Jira 로그인 열기 ] |
+     +-------------------------------+ */
+.fishhook-toast--action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px 8px;
+  max-width: min(400px, calc(100vw - 32px));
+  padding: 12px 10px 12px 14px;
+}
+
+.fishhook-toast--action.fishhook-toast--visible {
+  pointer-events: auto;
+}
+
+.fishhook-toast__text {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  /* Korean has no spaces inside a word, and the default rule happily splits
+     `로그인되어` mid-word. keep-all breaks at word boundaries instead; the
+     fallback keeps a long URL or issue key from overflowing the box. */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.fishhook-toast__action {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: end;
+  padding: 6px 12px;
+  color: #fff;
+  background: #0052cc;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.fishhook-toast__action:hover,
+.fishhook-toast__action:focus-visible {
+  color: #fff;
+  background: #0047b3;
+  text-decoration: none;
+}
+
+.fishhook-toast__close {
+  grid-column: 2;
+  grid-row: 1;
+  /* The glyph is small; the box is what makes it clickable. */
+  padding: 0;
+  width: 22px;
+  height: 22px;
+  margin: -2px -2px 0 0;
+  color: #6b778c;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fishhook-toast__close:hover,
+.fishhook-toast__close:focus-visible {
+  color: #172b4d;
+  background: #ebecf0;
+}

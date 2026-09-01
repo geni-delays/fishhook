@@ -141,6 +141,79 @@ Jira 로그인 실패 문구:
 Jira에 로그인되어 있지 않습니다. Jira에 먼저 로그인한 뒤 다시 시도해 주세요.
 ```
 
+### 로그인 안내 토스트 (액션 토스트) — 실험적 기능
+
+> **이 절의 동작은 환경설정 `실험적 기능`(🧪)이 켜져 있을 때만 나타난다.** 기본값은
+> 꺼짐이고, 꺼져 있으면 링크도 자동 재시도도 없이 `loginRequired` 문구만 뜨는 예전
+> 토스트다. 저장 키와 목록 관리는
+> [options-page-design.md](./options-page-design.md) "실험적 기능" 절 참고.
+
+로그인 안내만은 문구를 읽고 끝나는 알림이 아니라 **바로 로그인하러 갈 수 있는
+토스트**로 띄운다. 일반 토스트와 다른 점은 셋이다.
+
+- `Jira 로그인 열기` 링크가 붙는다 — 새 탭(`target="_blank" rel="noopener noreferrer"`)
+- **자동으로 사라지지 않는다.** 일반 오류 토스트의 5.2초는 알아채고 링크를 누르기에
+  짧다. 닫기(`×`) 버튼으로만 닫는다
+- `pointer-events: auto` — 일반 토스트는 `pointer-events: none`이라 클릭이 통하지 않는다
+
+레이아웃은 2행 grid다. 문구와 버튼을 한 줄에 나란히 두면 버튼 라벨이 줄바꿈되지
+않는 탓에 문구가 좁게 눌려 지저분하게 두세 줄로 쪼개진다. 문구가 가로폭을 다 쓰고
+액션은 아랫줄 오른쪽에 둔다.
+
+```text
++-----------------------------------+
+| Jira에 로그인되어 있지 않습니다.      x |
+| Jira에 먼저 로그인한 뒤 다시 시도해…    |
+|                  [ Jira 로그인 열기 ] |
++-----------------------------------+
+```
+
+#### 로그인 후 돌아오면 자동으로 다시 불러온다
+
+Jira 로그인 페이지는 브라우저를 **Jira 안으로만** 되돌려 보낼 수 있다(Cloud의
+`continue` 파라미터는 Atlassian 도메인 전용). 그래서 링크를 누른 사용자는 새 탭의
+Jira 이슈 화면에 남고, Fisheye 탭으로는 스스로 돌아와야 한다.
+
+돌아오는 쪽에서 받아준다. 로그인 안내 토스트를 띄울 때 `visibilitychange`와
+`focus`를 걸어두고, **탭이 다시 보이는 순간 fetch를 한 번 재시도한다.** 그때는 이미
+쿠키가 세팅돼 있으므로 페이지 새로고침도 필요 없다. 성공하면 내용이 채워지면서
+토스트도 사라진다.
+
+- 이미 내용이 주입돼 있으면(사용자가 다른 경로로 불러왔으면) 재시도하지 않는다
+- 재시도가 또 실패하면 `showFetchError`가 다시 토스트를 띄우고 재시도를 다시 건다
+  — 아직 로그인하지 않은 사용자는 같은 안내를 그대로 본다
+- 재시도가 진행 중이면 중복 실행하지 않는다(`loginRetryRunning`)
+- 닫기(×)는 재시도 예약도 함께 취소한다 — 토스트를 닫은 건 그만두겠다는 뜻이다
+
+그래서 링크가 있는 토스트의 문구는 `loginRequired`가 아니라 `loginRequiredReturn`을
+쓴다 — "다시 시도해 주세요"가 아니라 **"돌아오면 자동으로 다시 불러옵니다"**가
+실제 동작이다. 링크를 만들지 못한 경우에는 기존 `loginRequired` 문구를 그대로 쓴다.
+
+**로드에 성공하면 이 토스트를 지운다.** 자동 렌더링이 계속 재시도하므로, 사용자가
+새 탭에서 로그인하고 돌아오면 내용은 채워지는데 토스트만 남는다. 아이콘 클릭과 자동
+렌더링, Description 패널 미리보기 모두 성공 시점에 `dismissToast()`를 부른다.
+(실패가 이어지는 동안에는 지우지 않는다 — 재시도마다 토스트가 깜빡이게 된다.)
+
+문구에는 `word-break: keep-all`을 준다. 기본값은 한국어를 `로그인되어`처럼 단어
+중간에서 끊는다. 긴 URL·이슈 키가 넘치지 않도록 `overflow-wrap: anywhere`를 함께 둔다.
+액션 토스트만 가로폭을 400px로 조금 넓힌다(일반 토스트는 360px).
+
+링크 주소는 `content/toast-action.js`(`FishHookToastAction.resolveLoginUrl`)가 정한다.
+**로그인 오류 판정 자체는 `fisheye-content.js`가 직접 한다** — 이 모듈이 로드되지
+않아도 로그인 안내 문구는 그대로 뜨고 링크만 빠진다.
+
+| 조건 | 링크 주소 |
+|------|-----------|
+| fetch 결과에 `issueUrl`이 있음 | 그 이슈 URL |
+| 없음 | 설정된 Jira 경로 |
+| 둘 다 `http(s)`가 아니거나 파싱 실패 | 링크 없음 (문구만 있는 일반 토스트) |
+
+Jira는 미인증 브라우저를 자기 로그인 페이지로 보냈다가 원래 주소로 되돌려주므로,
+`/login.jsp` 같은 경로를 추측하지 않고 이슈 URL을 그대로 연다.
+
+`javascript:`·`data:` 같은 스킴은 열지 않는다 — 이 URL은 그대로 `href`에 들어가고
+기본 경로는 사용자 설정값에서 온다.
+
 ## 이슈 메타 줄
 
 이슈 타입 · 상태 · Fix versions · Affects versions · TS 이슈를 한 줄로 보여준다.
@@ -200,6 +273,11 @@ objectives:
   openJira: Jira 열기
   jiraUrlRequired: Jira 경로가 설정되어 있지 않습니다. 환경설정에서 Jira 경로를 먼저 입력해 주세요.
   loginRequired: Jira에 로그인되어 있지 않습니다. Jira에 먼저 로그인한 뒤 다시 시도해 주세요.
+  loginRequiredReturn: Jira에 로그인되어 있지 않습니다. 로그인한 뒤 이 탭으로 돌아오면 자동으로 다시 불러옵니다.
+  loginRequiredAction: Jira 로그인 열기
+  jiraUnreachable: Jira({host})에 연결하지 못했습니다. 환경설정의 Jira 경로와 VPN·네트워크 연결을 확인해 주세요.
+  issueNotFound: '{key} 이슈를 Jira에서 찾을 수 없거나 볼 권한이 없습니다.'
+  toastCloseAria: 알림 닫기
   issueKeyNotFound: Fisheye 화면에서 Jira 이슈 키를 찾지 못했습니다.
   targetNotFound: Objectives 영역을 찾지 못했습니다.
   loadFailed: Jira 내용을 불러오지 못했습니다.
@@ -217,6 +295,11 @@ objectives:
   openJira: Open Jira
   jiraUrlRequired: The Jira URL is not set. Add the Jira URL in settings first.
   loginRequired: You are not logged in to Jira. Log in to Jira first, then try again.
+  loginRequiredReturn: You are not logged in to Jira. Log in, then come back to this tab — it reloads by itself.
+  loginRequiredAction: Open Jira login
+  jiraUnreachable: Could not reach Jira ({host}). Check the Jira URL in settings and your VPN/network connection.
+  issueNotFound: Jira has no issue {key}, or your account cannot see it.
+  toastCloseAria: Dismiss notification
   issueKeyNotFound: Could not find a Jira issue key on this Fisheye page.
   targetNotFound: Could not find the Objectives area.
   loadFailed: Could not load Jira content.
@@ -243,7 +326,49 @@ issueKey: KEY-123
 includeVideo: true | false   // 미리보기는 false, Objectives는 true(기본)
 ```
 
-Jira API 응답이 `401`, `403`, 또는 JSON이 아닌 로그인 HTML이면 `JIRA_LOGIN_REQUIRED`로 간주한다.
+### fetch 실패 코드
+
+`3` → `2` → `latest` 순으로 시도하고, 결과에 따라 아래 코드를 돌려준다.
+
+| 상황 | 코드 | 화면 |
+|------|------|------|
+| `401`, `403`, 또는 JSON이 아닌 로그인 HTML | `JIRA_LOGIN_REQUIRED` | 로그인 안내 액션 토스트 |
+| **세 버전 모두 `fetch`가 예외** (연결 거부, DNS 실패, VPN 끊김, 잘못된 호스트) | `JIRA_UNREACHABLE` | `Jira({host})에 연결하지 못했습니다…` |
+| `404` + 세션 없음 | `JIRA_LOGIN_REQUIRED` | 로그인 안내 액션 토스트 |
+| `404` + 세션 살아 있음 | `JIRA_ISSUE_NOT_FOUND` | `{key} 이슈를 Jira에서 찾을 수 없거나 볼 권한이 없습니다.` |
+| 그 밖에 서버는 응답했지만 본문을 얻지 못함 | `DESCRIPTION_NOT_FOUND` | `Jira 내용을 불러오지 못했습니다.` |
+
+### 404는 그 자체로 결론이 아니다
+
+**Jira Cloud는 로그인하지 않은 REST 요청에 `401`이 아니라 `404`를 준다.** 이슈의
+존재 여부를 감추기 위해 "없거나 권한이 없음"으로 뭉뚱그리기 때문이다
+(`ims.cloud.genians.com` 같은 Cloud 인스턴스가 여기 해당한다. 브라우저로 열면
+`id.atlassian.com/login?continue=…`으로 넘어간다).
+
+그래서 세 버전 중 하나라도 `404`를 받았으면 `${jiraBaseUrl}/rest/api/{version}/myself`로
+**세션을 한 번 확인한 뒤** 코드를 정한다.
+
+| `myself` 응답 | 판정 |
+|---------------|------|
+| `401` / `403`, 또는 JSON이 아닌 HTML(로그인 페이지) | `anonymous` → `JIRA_LOGIN_REQUIRED` |
+| 계정 JSON | `active` → `JIRA_ISSUE_NOT_FOUND` |
+| 세 버전 모두 응답 없음 | `unknown` → 기존대로 `DESCRIPTION_NOT_FOUND` |
+
+`404`가 아닌 실패(500 등)에서는 이 확인을 하지 않는다 — 요청이 한 번 더 나갈 이유가 없다.
+
+`fetch`는 **응답을 아예 받지 못했을 때만** 예외를 던진다. 그래서 연결 실패와
+"이슈는 있는데 본문이 없음"은 다른 코드다 — 예전에는 둘 다
+`DESCRIPTION_NOT_FOUND`로 뭉개져서, 접속이 안 되는 상황에도 본문 문제처럼 보였다.
+한 버전만 예외이고 다른 버전이 응답했다면 연결은 되는 것이므로 `JIRA_UNREACHABLE`이
+아니다. `test/jira-fetch-errors.test.js`가 이 구분을 고정한다.
+
+`{host}`는 토스트를 띄우는 쪽에서 이슈 URL(없으면 설정된 Jira 경로)의 호스트로
+치환한다.
+
+service worker 콘솔의 두 로그(`Jira API returned non-ok status.`,
+`Jira fetch failed.`)에는 **요청한 이슈 키와 API URL이 함께 찍힌다.** 상태 코드만으로는
+경로가 잘못된 것인지 이슈가 없는 것인지 구분되지 않기 때문이다. 특히 `404`가 세 버전
+모두에서 나오면 이 URL을 직접 열어 확인한다.
 
 Objectives에 표시되는 **동영상**은 `media-loader.js`가 background(`FISHHOOK_FETCH_JIRA_ATTACHMENT`)를 통해 Jira 첨부파일을 fetch한 뒤 blob URL로 재생한다.
 **이미지**는 `<img src>`로 Jira URL을 직접 표시하며, 클릭 시 `image-lightbox.js`로 전체화면 확대한다.
@@ -322,6 +447,7 @@ fishhook.autoLoadObjectives   # 기본값 false
 ```text
 content/fisheye-content.js     # 이슈 키 추출, 버튼 삽입/상태, Objectives 주입/복원, 토스트
 content/fisheye-content.css    # 버튼·주입 영역·미디어·인라인 코드 스타일
+content/toast-action.js        # 로그인 안내 토스트의 링크 노출 여부와 주소 결정 (DOM 접근 없음)
 content/description-renderer.js
 content/media-loader.js
 content/image-lightbox.js
@@ -421,6 +547,36 @@ content/desc-panel.css
 - [ ] 키보드 focus → outline 표시
 - [ ] Jira URL 미설정 → 우측 하단 오류 팝업, Objectives 미변경
 - [ ] Jira 미로그인 → 로그인 안내 팝업, Objectives 미변경
+- [ ] **환경설정에서 `실험적 기능`을 켠 상태로** 확인한다 (꺼져 있으면 아래 항목은
+      전부 예전 토스트 동작이 정답이다)
+- [ ] 그 팝업 문구가 `Jira 내용을 불러오지 못했습니다`가 아니라 로그인 안내다
+- [ ] 그 팝업에 `Jira 로그인 열기` 링크와 닫기(×) 버튼이 보인다
+- [ ] 문구가 가로폭을 다 쓰고, 링크는 아랫줄 오른쪽에 있다 (문구 옆이 아니다)
+- [ ] 한국어 문구가 단어 중간에서 끊기지 않는다
+- [ ] 브라우저 창을 좁혀도 토스트가 화면 밖으로 나가지 않는다
+- [ ] 링크 클릭 → 새 탭에서 해당 Jira 이슈(미로그인이면 Jira 로그인 화면)가 열린다
+- [ ] 5초 넘게 두어도 팝업이 사라지지 않는다 (닫기 버튼으로만 닫힌다)
+- [ ] 닫은 뒤 다시 아이콘을 눌러 실패하면 팝업이 다시 뜬다
+- [ ] 로그인 후 아이콘을 다시 누르면 내용이 정상 표시되고, **토스트가 사라진다**
+- [ ] 자동 렌더링이 켜진 상태에서 새 탭 로그인 후 돌아오면, 내용이 채워지는 시점에
+      토스트도 함께 사라진다
+- [ ] **자동 렌더링이 꺼져 있어도** 링크로 로그인한 뒤 Fisheye 탭으로 돌아오면
+      클릭 없이 내용이 채워지고 토스트가 사라진다
+- [ ] 로그인하지 않은 채 탭만 왔다 갔다 하면 같은 토스트가 계속 남아 있다
+- [ ] 토스트를 닫은 뒤 탭을 다시 보면 자동 재시도가 일어나지 않는다
+- [ ] 링크가 있는 토스트 문구가 `…돌아오면 자동으로 다시 불러옵니다`다
+- [ ] Description 패널을 열어 내용이 정상 표시되어도 토스트가 사라진다
+- [ ] 다른 오류(이슈 키 없음 등) 토스트는 예전처럼 링크 없이 자동으로 사라진다
+- [ ] Jira 경로를 접속 불가 주소로 바꾸고 아이콘 클릭 → `Jira(호스트)에 연결하지
+      못했습니다` 토스트 (본문 없음 문구가 아니다)
+- [ ] service worker 콘솔에 `Jira fetch failed.`가 세 버전 모두 찍히고, 각 줄에
+      `issueKey`와 `apiUrl`이 함께 보인다
+- [ ] 툴바 팝업의 복사 기능도 같은 상황에서 연결 실패 문구를 보여준다
+- [ ] **Jira Cloud에서 로그아웃한 채로 아이콘 클릭** → 로그인 안내 액션 토스트
+      (`불러오지 못했습니다`가 아니다). service worker 콘솔에 `404` 세 줄 뒤
+      `myself` 요청이 이어진다
+- [ ] 로그인한 상태로 존재하지 않는 이슈 키의 리뷰 → `… 찾을 수 없거나 볼 권한이 없습니다`
+- [ ] 로그인 후 다시 클릭 → 정상 표시 (세션 확인이 캐시되지 않는다)
 - [ ] 이슈 키 없는 리뷰 → 토스트
 - [ ] 내용 표시 후 `원본 보기` → 원본 Objectives 복원
 - [ ] 배너에 이슈 타입 · 상태 · Fix versions · Affects versions가 한 줄로 보인다
@@ -448,6 +604,6 @@ content/desc-panel.css
 - [ ] 자동 렌더링이 꺼진 상태에서 아이콘으로 주입 → 아이콘은 계속 보인다
 - [ ] Objectives 버튼 토글을 끈 상태에서도 자동 렌더링은 동작한다
 - [ ] Jira 경로 미설정 / 이슈 키 없는 리뷰 → 토스트 없이 console.info 로그만 남는다
-- [ ] Jira 미로그인 상태 → 자동 렌더링에서도 로그인 안내 토스트가 뜬다
+- [ ] Jira 미로그인 상태 → 자동 렌더링에서도 로그인 안내 토스트가 뜬다 (링크 포함)
 - [ ] Fisheye가 아닌 페이지 → 자동 렌더링 시도 없음
 - [ ] 새로고침 → 원본 Objectives (서버에 저장되지 않음)

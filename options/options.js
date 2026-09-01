@@ -8,6 +8,7 @@ const STORAGE_KEYS = {
   showObjectivesButton: 'fishhook.showObjectivesButton',
   autoLoadObjectives: 'fishhook.autoLoadObjectives',
   showDescriptionPanelFab: 'fishhook.showDescriptionPanelFab',
+  experimentalFeatures: 'fishhook.experimentalFeatures',
 };
 
 const i18n = window.FishHookI18n;
@@ -23,6 +24,7 @@ const saveButton = document.getElementById('save-button');
 const showObjectivesButton = document.getElementById('show-objectives-button');
 const autoLoadObjectives = document.getElementById('auto-load-objectives');
 const showDescPanelFab = document.getElementById('show-desc-panel-fab');
+const experimentalFeatures = document.getElementById('experimental-features');
 const toastRoot = document.getElementById('toast-root');
 
 let toastTimer = null;
@@ -154,6 +156,8 @@ async function loadSettings() {
       data[STORAGE_KEYS.showObjectivesButton] === true;
     autoLoadObjectives.checked = data[STORAGE_KEYS.autoLoadObjectives] === true;
     showDescPanelFab.checked = data[STORAGE_KEYS.showDescriptionPanelFab] === true;
+    // Default off: an absent value must not read as enabled.
+    experimentalFeatures.checked = data[STORAGE_KEYS.experimentalFeatures] === true;
     clearFieldError(jiraInput, jiraError);
     clearFieldError(fisheyeInput, fisheyeError);
     clearFieldError(tsJiraInput, tsJiraError);
@@ -202,6 +206,7 @@ async function saveSettings(event) {
       [STORAGE_KEYS.showObjectivesButton]: showObjectivesButton.checked,
       [STORAGE_KEYS.autoLoadObjectives]: autoLoadObjectives.checked,
       [STORAGE_KEYS.showDescriptionPanelFab]: showDescPanelFab.checked,
+      [STORAGE_KEYS.experimentalFeatures]: experimentalFeatures.checked,
     });
     jiraInput.value = jiraUrl;
     fisheyeInput.value = fisheyeUrl;
@@ -261,6 +266,21 @@ showDescPanelFab.addEventListener('change', async () => {
     );
   } catch (_) {
     showDescPanelFab.checked = !enabled;
+    showToast(t('toast.saveFailed'), 'error');
+  }
+});
+experimentalFeatures.addEventListener('change', async () => {
+  const enabled = experimentalFeatures.checked;
+  try {
+    await chrome.storage.sync.set({
+      [STORAGE_KEYS.experimentalFeatures]: enabled,
+    });
+    showToast(
+      enabled ? t('toast.experimentalEnabled') : t('toast.experimentalDisabled'),
+      'success'
+    );
+  } catch (_) {
+    experimentalFeatures.checked = !enabled;
     showToast(t('toast.saveFailed'), 'error');
   }
 });

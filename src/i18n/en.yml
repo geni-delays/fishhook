@@ -25,6 +25,8 @@ popup:
     jiraUrlRequired: The Jira URL is not set. Add the Jira URL in settings first.
     descriptionNotFound: Jira Description is empty or could not be loaded.
     loginRequired: You are not logged in to Jira. Log in to Jira first, then try again.
+    jiraUnreachable: Could not reach Jira. Check the Jira URL in settings and your VPN/network connection.
+    issueNotFound: Jira has no issue {key}, or your account cannot see it.
     previewError: Could not open the Description preview.
     generic: Could not open the Description preview. Try again on a Fisheye review page.
 
@@ -61,6 +63,12 @@ options:
   descPanelFab:
     label: Description preview button
     enable: Show Description preview button (📖) at the bottom-right of Fisheye
+  experimental:
+    label: Experimental features
+    enable: Turn on features that are still in development.
+    listLabel: Currently experimental
+    items:
+      loginLink: Login link on the Jira login toast, and the automatic retry when you come back
 
 toast:
   saved: Saved.
@@ -76,6 +84,8 @@ toast:
   autoLoadObjectivesDisabled: Jira content no longer loads automatically.
   descPanelFabEnabled: The Description preview button is now shown.
   descPanelFabDisabled: The Description preview button is now hidden.
+  experimentalEnabled: Experimental features are on.
+  experimentalDisabled: Experimental features are off.
   close: Close
 
 objectives:
@@ -90,6 +100,11 @@ objectives:
   tsIssue: TS issue
   jiraUrlRequired: The Jira URL is not set. Add the Jira URL in settings first.
   loginRequired: You are not logged in to Jira. Log in to Jira first, then try again.
+  loginRequiredReturn: You are not logged in to Jira. Log in, then come back to this tab — it reloads by itself.
+  loginRequiredAction: Open Jira login
+  jiraUnreachable: Could not reach Jira ({host}). Check the Jira URL in settings and your VPN/network connection.
+  issueNotFound: Jira has no issue {key}, or your account cannot see it.
+  toastCloseAria: Dismiss notification
   issueKeyNotFound: Could not find a Jira issue key on this Fisheye page.
   targetNotFound: Could not find the Objectives area.
   loadFailed: Could not load Jira content.
