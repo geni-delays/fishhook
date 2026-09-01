@@ -54,9 +54,6 @@ options:
     invalid: 올바른 TS Jira URL을 입력해 주세요.
   save: 저장
   saving: 저장 중
-  objectivesButton:
-    label: Objectives 버튼
-    enable: Fisheye Objectives 옆에 Jira 불러오기 버튼 표시
   autoLoadObjectives:
     label: Jira 자동 렌더링
     enable: 버튼을 누르지 않아도 Objectives에 Jira 내용을 자동으로 표시
@@ -78,8 +75,6 @@ toast:
   invalidTsJiraUrl: TS JIRA 경로를 확인해 주세요.
   loadFailed: 설정을 불러오지 못했습니다.
   saveFailed: 설정을 저장하지 못했습니다.
-  objectivesButtonEnabled: Objectives 불러오기 버튼을 표시합니다.
-  objectivesButtonDisabled: Objectives 불러오기 버튼을 숨깁니다.
   autoLoadObjectivesEnabled: Fisheye 리뷰 화면에서 Jira 내용을 자동으로 불러옵니다.
   autoLoadObjectivesDisabled: Jira 내용을 자동으로 불러오지 않습니다.
   descPanelFabEnabled: Description 미리보기 버튼을 표시합니다.

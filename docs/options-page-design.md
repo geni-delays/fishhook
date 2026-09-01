@@ -43,7 +43,6 @@ fishhook toolbar button
 - Jira 경로 입력 창
 - Fisheye 경로 입력 창
 - TS JIRA 경로 입력 창 (선택)
-- Objectives 버튼 표시 토글 (별도 카드)
 - 실험적 기능 토글 + 실험 목록 (별도 카드, 기본 꺼짐)
 - Description 미리보기 FAB 표시 토글 (별도 카드)
 - 언어 선택 (별도 카드)
@@ -201,21 +200,6 @@ fishhook.tsJiraBaseUrl
 TS 이슈 링크는 background가 만든다(`parseTsIssues(json, jiraBaseUrl, tsBaseUrl)`).
 `tsBaseUrl`이 비면 `jiraBaseUrl`로 떨어진다.
 
-### Objectives 버튼 표시
-
-역할:
-
-- Fisheye Objectives 라벨 우측 아이콘 버튼을 표시할지 정한다.
-- 기본값은 **켬**이다.
-
-저장 키:
-
-```text
-fishhook.showObjectivesButton
-```
-
-변경 즉시 저장하고, 열려 있는 Fisheye 탭의 content script가 버튼을 추가/제거한다.
-
 ### Jira 자동 렌더링
 
 역할:
@@ -223,7 +207,8 @@ fishhook.showObjectivesButton
 - Fisheye 리뷰 페이지를 열면 아이콘 버튼을 누르지 않아도 Objectives에 Jira 내용을
   표시할지 정한다.
 - 기본값은 **끔**이다.
-- Objectives 버튼 표시 설정과 독립이다. 버튼을 숨겨도 자동 렌더링은 동작한다.
+- Objectives 아이콘 버튼은 항상 제공된다. 자동 렌더링으로 내용이 주입된 동안에만
+  버튼이 숨고, `원본 보기`로 되돌리면 재렌더 수단으로 다시 나타난다.
 
 저장 키:
 
@@ -370,10 +355,6 @@ Main
 
   [저장]
 
-Objectives button card
-  Objectives 버튼
-    [ checkbox ] Fisheye Objectives 옆에 Jira 불러오기 버튼 표시
-
 Description preview card
   Description 미리보기 버튼
     [ checkbox ] Fisheye 우하단에 Description 미리보기 버튼(📖) 표시
@@ -432,13 +413,11 @@ options.title, options.eyebrow, options.description, options.save
 options.jiraUrl.{label,placeholder,invalid}
 options.fisheyeUrl.{label,placeholder,invalid}
 options.tsJiraUrl.{label,placeholder,hint,invalid}
-options.objectivesButton.{label,enable}
 options.descPanelFab.{label,enable}
 options.language.{label,auto,en,ko}
 
 toast.saved, toast.languageChanged, toast.loadFailed, toast.saveFailed
 toast.invalidJiraUrl, toast.invalidFisheyeUrl
-toast.objectivesButton{Enabled,Disabled}
 toast.descPanelFab{Enabled,Disabled}
 ```
 
@@ -471,7 +450,7 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - 잘못된 URL 입력 시 필드 오류와 토스트가 표시된다.
 - 저장 성공 시 토스트가 표시된다.
 - 새로고침 후 저장된 값이 다시 표시된다.
-- Objectives 버튼 / 미리보기 FAB 토글이 즉시 저장되고 토스트가 표시된다.
+- 미리보기 FAB 토글이 즉시 저장되고 토스트가 표시된다.
 - 사용자 노출 문구가 코드에 하드코딩되지 않고 i18n 키로 표시된다.
 
 ## 수동 검증 체크리스트
@@ -486,7 +465,7 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - [ ] TS JIRA 경로를 비우고 저장 → TS 이슈 태그가 Jira 경로의 `/browse/...`로 열림
 - [ ] TS JIRA 경로에 잘못된 URL 입력 → 필드 오류 + 토스트, 저장 안 됨
 - [ ] 언어를 한국어/영어로 변경 → 페이지 문구 즉시 변경 + 토스트
-- [ ] Objectives 버튼 토글 끔 → 열려 있는 Fisheye 탭에서 아이콘 버튼 사라짐
+- [ ] 환경설정에 Objectives 버튼 표시 토글이 없다 (버튼은 항상 제공)
 - [ ] Jira 자동 렌더링 토글 기본값 꺼짐 + 토글 시 토스트 표시
 - [ ] 자동 렌더링 토글 켬 → 열려 있는 Fisheye 리뷰 탭에서 바로 Jira 내용 주입
 - [ ] 미리보기 FAB 토글 켬 → Fisheye 우하단에 📖 버튼 표시

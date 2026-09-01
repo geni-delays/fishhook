@@ -5,7 +5,6 @@ const STORAGE_KEYS = {
   fisheyeUrl: 'fishhook.fisheyeBaseUrl',
   tsJiraUrl: 'fishhook.tsJiraBaseUrl',
   language: 'fishhook.language',
-  showObjectivesButton: 'fishhook.showObjectivesButton',
   autoLoadObjectives: 'fishhook.autoLoadObjectives',
   showDescriptionPanelFab: 'fishhook.showDescriptionPanelFab',
   experimentalFeatures: 'fishhook.experimentalFeatures',
@@ -21,7 +20,6 @@ const jiraError = document.getElementById('jira-url-error');
 const fisheyeError = document.getElementById('fisheye-url-error');
 const tsJiraError = document.getElementById('ts-jira-url-error');
 const saveButton = document.getElementById('save-button');
-const showObjectivesButton = document.getElementById('show-objectives-button');
 const autoLoadObjectives = document.getElementById('auto-load-objectives');
 const showDescPanelFab = document.getElementById('show-desc-panel-fab');
 const experimentalFeatures = document.getElementById('experimental-features');
@@ -151,9 +149,6 @@ async function loadSettings() {
     jiraInput.value = data[STORAGE_KEYS.jiraUrl] || '';
     fisheyeInput.value = data[STORAGE_KEYS.fisheyeUrl] || '';
     tsJiraInput.value = data[STORAGE_KEYS.tsJiraUrl] || '';
-    showObjectivesButton.checked =
-      !Object.prototype.hasOwnProperty.call(data, STORAGE_KEYS.showObjectivesButton) ||
-      data[STORAGE_KEYS.showObjectivesButton] === true;
     autoLoadObjectives.checked = data[STORAGE_KEYS.autoLoadObjectives] === true;
     showDescPanelFab.checked = data[STORAGE_KEYS.showDescriptionPanelFab] === true;
     // Default off: an absent value must not read as enabled.
@@ -203,7 +198,6 @@ async function saveSettings(event) {
       [STORAGE_KEYS.fisheyeUrl]: fisheyeUrl,
       [STORAGE_KEYS.tsJiraUrl]: tsJiraUrl,
       [STORAGE_KEYS.language]: languageSelect.value,
-      [STORAGE_KEYS.showObjectivesButton]: showObjectivesButton.checked,
       [STORAGE_KEYS.autoLoadObjectives]: autoLoadObjectives.checked,
       [STORAGE_KEYS.showDescriptionPanelFab]: showDescPanelFab.checked,
       [STORAGE_KEYS.experimentalFeatures]: experimentalFeatures.checked,
@@ -224,21 +218,6 @@ async function saveSettings(event) {
 }
 
 form.addEventListener('submit', saveSettings);
-showObjectivesButton.addEventListener('change', async () => {
-  const enabled = showObjectivesButton.checked;
-  try {
-    await chrome.storage.sync.set({
-      [STORAGE_KEYS.showObjectivesButton]: enabled,
-    });
-    showToast(
-      enabled ? t('toast.objectivesButtonEnabled') : t('toast.objectivesButtonDisabled'),
-      'success'
-    );
-  } catch (_) {
-    showObjectivesButton.checked = !enabled;
-    showToast(t('toast.saveFailed'), 'error');
-  }
-});
 autoLoadObjectives.addEventListener('change', async () => {
   const enabled = autoLoadObjectives.checked;
   try {

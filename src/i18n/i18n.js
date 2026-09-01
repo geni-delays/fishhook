@@ -55,8 +55,6 @@
       'options.tsJiraUrl.invalid': 'Enter a valid TS Jira URL.',
       'options.save': 'Save',
       'options.saving': 'Saving',
-      'options.objectivesButton.label': 'Objectives button',
-      'options.objectivesButton.enable': 'Show Jira load button next to Fisheye Objectives',
       'options.autoLoadObjectives.label': 'Automatic Jira rendering',
       'options.autoLoadObjectives.enable':
         'Show Jira content in Objectives automatically, without clicking the button',
@@ -76,8 +74,6 @@
       'toast.invalidTsJiraUrl': 'Check the TS Jira URL.',
       'toast.loadFailed': 'Could not load settings.',
       'toast.saveFailed': 'Could not save settings.',
-      'toast.objectivesButtonEnabled': 'The Objectives load button is now shown.',
-      'toast.objectivesButtonDisabled': 'The Objectives load button is now hidden.',
       'toast.autoLoadObjectivesEnabled':
         'Jira content now loads automatically on Fisheye review pages.',
       'toast.autoLoadObjectivesDisabled': 'Jira content no longer loads automatically.',
@@ -160,8 +156,6 @@
       'options.tsJiraUrl.invalid': '올바른 TS Jira URL을 입력해 주세요.',
       'options.save': '저장',
       'options.saving': '저장 중',
-      'options.objectivesButton.label': 'Objectives 버튼',
-      'options.objectivesButton.enable': 'Fisheye Objectives 옆에 Jira 불러오기 버튼 표시',
       'options.autoLoadObjectives.label': 'Jira 자동 렌더링',
       'options.autoLoadObjectives.enable':
         '버튼을 누르지 않아도 Objectives에 Jira 내용을 자동으로 표시',
@@ -181,8 +175,6 @@
       'toast.invalidTsJiraUrl': 'TS JIRA 경로를 확인해 주세요.',
       'toast.loadFailed': '설정을 불러오지 못했습니다.',
       'toast.saveFailed': '설정을 저장하지 못했습니다.',
-      'toast.objectivesButtonEnabled': 'Objectives 불러오기 버튼을 표시합니다.',
-      'toast.objectivesButtonDisabled': 'Objectives 불러오기 버튼을 숨깁니다.',
       'toast.autoLoadObjectivesEnabled': 'Fisheye 리뷰 화면에서 Jira 내용을 자동으로 불러옵니다.',
       'toast.autoLoadObjectivesDisabled': 'Jira 내용을 자동으로 불러오지 않습니다.',
       'toast.descPanelFabEnabled': 'Description 미리보기 버튼을 표시합니다.',

@@ -10,7 +10,6 @@
   const OBJECTIVES_HEADING_SELECTOR = 'h4.overview-heading';
   const OBJECTIVES_EDIT_SELECTOR = 'a.edit-objectives.edit-link, a.edit-objectives';
   const FISHEYE_URL_STORAGE_KEY = 'fishhook.fisheyeBaseUrl';
-  const SHOW_OBJECTIVES_BUTTON_KEY = 'fishhook.showObjectivesButton';
   const SHOW_DESC_PANEL_FAB_KEY = 'fishhook.showDescriptionPanelFab';
   const AUTO_LOAD_OBJECTIVES_KEY = 'fishhook.autoLoadObjectives';
   // Off by default: everything behind this flag is still being tried out.
@@ -30,7 +29,6 @@
   let objectivesBodyEl = null;
   let objectivesOriginalHtml = '';
   let objectivesInjected = false;
-  let objectivesLoadEnabled = true;
   let objectivesWatchStarted = false;
   let objectivesObserver = null;
   let objectivesRetryTimer = null;
@@ -241,19 +239,6 @@
     }
   }
 
-  async function getShowObjectivesButton() {
-    try {
-      const data = await chrome.storage.sync.get(SHOW_OBJECTIVES_BUTTON_KEY);
-      if (!Object.prototype.hasOwnProperty.call(data, SHOW_OBJECTIVES_BUTTON_KEY)) {
-        return true;
-      }
-      return data[SHOW_OBJECTIVES_BUTTON_KEY] === true;
-    } catch (error) {
-      console.warn(LOG, 'Failed to read Objectives button setting.', error);
-      return true;
-    }
-  }
-
   async function getExperimentalFeatures() {
     try {
       const data = await chrome.storage.sync.get(EXPERIMENTAL_FEATURES_KEY);
@@ -282,7 +267,6 @@
   // button has nothing left to do — it only comes back once `원본 보기` puts the
   // original Objectives back.
   function shouldShowObjectivesButton() {
-    if (!objectivesLoadEnabled) return false;
     return !(objectivesAutoLoadEnabled && objectivesInjected);
   }
 
@@ -1112,7 +1096,6 @@
   }
 
   function startObjectivesWatch() {
-    if (!objectivesLoadEnabled) return;
     injectObjectivesButton();
     if (objectivesWatchStarted) return;
     objectivesWatchStarted = true;
@@ -1122,10 +1105,6 @@
 
     let attempts = 0;
     objectivesRetryTimer = window.setInterval(() => {
-      if (!objectivesLoadEnabled) {
-        stopObjectivesWatch();
-        return;
-      }
       if (!shouldShowObjectivesButton()) return;
       if (document.querySelector(`.${BUTTON_CLASS}`)) {
         window.clearInterval(objectivesRetryTimer);
@@ -1147,11 +1126,7 @@
       stopObjectivesWatch();
       return;
     }
-    if (objectivesLoadEnabled) {
-      startObjectivesWatch();
-    } else {
-      stopObjectivesWatch();
-    }
+    startObjectivesWatch();
   }
 
   function syncObjectivesAutoLoad(fisheyeBaseUrl) {
@@ -1166,7 +1141,6 @@
     await refreshActiveLanguage();
 
     const fisheyeBaseUrl = await getConfiguredFisheyeBaseUrl();
-    objectivesLoadEnabled = await getShowObjectivesButton();
     objectivesAutoLoadEnabled = await getAutoLoadObjectives();
     experimentalEnabled = await getExperimentalFeatures();
     syncObjectivesButton(fisheyeBaseUrl);
@@ -1176,13 +1150,6 @@
 
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'sync') return;
-
-      if (changes[SHOW_OBJECTIVES_BUTTON_KEY]) {
-        objectivesLoadEnabled = changes[SHOW_OBJECTIVES_BUTTON_KEY].newValue === true;
-        getConfiguredFisheyeBaseUrl().then((nextFisheyeBaseUrl) => {
-          syncObjectivesButton(nextFisheyeBaseUrl);
-        });
-      }
 
       if (changes[AUTO_LOAD_OBJECTIVES_KEY]) {
         objectivesAutoLoadEnabled = changes[AUTO_LOAD_OBJECTIVES_KEY].newValue === true;

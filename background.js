@@ -26,7 +26,8 @@ const {
 
 const JIRA_URL_STORAGE_KEY = 'fishhook.jiraBaseUrl';
 const TS_JIRA_URL_STORAGE_KEY = 'fishhook.tsJiraBaseUrl';
-const SHOW_OBJECTIVES_BUTTON_KEY = 'fishhook.showObjectivesButton';
+// Dropped in 0.15.0: the Objectives button is always available now.
+const OBSOLETE_SHOW_OBJECTIVES_BUTTON_KEY = 'fishhook.showObjectivesButton';
 const LOG = '[fishhook][background]';
 
 // `keepPath` keeps a context path such as `https://tech.genians.com/jira`,
@@ -295,11 +296,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 chrome.runtime.onInstalled.addListener(async () => {
   try {
-    const data = await chrome.storage.sync.get(SHOW_OBJECTIVES_BUTTON_KEY);
-    if (!Object.prototype.hasOwnProperty.call(data, SHOW_OBJECTIVES_BUTTON_KEY)) {
-      await chrome.storage.sync.set({ [SHOW_OBJECTIVES_BUTTON_KEY]: true });
-    }
+    await chrome.storage.sync.remove(OBSOLETE_SHOW_OBJECTIVES_BUTTON_KEY);
   } catch (error) {
-    console.warn(LOG, 'Failed to initialize default settings.', error);
+    console.warn(LOG, 'Failed to clean up obsolete settings.', error);
   }
 });
