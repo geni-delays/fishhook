@@ -795,3 +795,16 @@ test('damage: ADF가 없으면 판정하지 않는다 (Server/DC 위키 경로)'
   assert.strictEqual(hasWikiMarkupDamage('<p>h4. 제목</p>', null), false);
   assert.strictEqual(hasWikiMarkupDamage('', MANGLED_ADF), false);
 });
+
+// Jira Cloud ships expand blocks collapsed; the re-render matches that so a long
+// issue does not unfold every section at once.
+test('renders expand collapsed by default', () => {
+  const html = renderAdfNodeToHtml({
+    type: 'expand',
+    attrs: { title: '접힌 영역' },
+    content: [paragraph('숨은 본문')],
+  });
+  assert.match(html, /<details><summary>접힌 영역<\/summary>/);
+  assert.doesNotMatch(html, /<details open>/);
+  assert.match(html, /숨은 본문/);
+});

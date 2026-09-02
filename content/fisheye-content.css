@@ -395,6 +395,86 @@ a.fishhook-version-tag--ts:hover {
   border-radius: 3px;
 }
 
+/* ADF `expand` blocks come out of the re-render as plain <details>, which the
+   browser paints as a bare triangle plus unindented body - easy to scroll past.
+   Give it Jira's look: a chevron that turns on open, a clickable title bar and a
+   left rule marking where the folded content starts. */
+.fishhook-objectives-inject.markup details,
+.fishhook-objectives-body--adf details {
+  margin: 8px 0;
+  border: 1px solid #dfe1e6;
+  border-radius: 3px;
+  background: #fff;
+}
+
+.fishhook-objectives-inject.markup summary,
+.fishhook-objectives-body--adf summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  color: #172b4d;
+  font-weight: 600;
+  cursor: pointer;
+  /* Both spellings: `list-style` kills the marker in Blink, `::marker` in Gecko. */
+  list-style: none;
+}
+
+.fishhook-objectives-inject.markup summary::-webkit-details-marker,
+.fishhook-objectives-body--adf summary::-webkit-details-marker {
+  display: none;
+}
+
+.fishhook-objectives-inject.markup summary::marker,
+.fishhook-objectives-body--adf summary::marker {
+  content: '';
+}
+
+.fishhook-objectives-inject.markup summary:hover,
+.fishhook-objectives-body--adf summary:hover {
+  background: #f4f5f7;
+}
+
+/* A CSS triangle rather than a glyph, so it cannot pick up the page font. */
+.fishhook-objectives-inject.markup summary::before,
+.fishhook-objectives-body--adf summary::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 4px 0 4px 6px;
+  border-color: transparent transparent transparent #42526e;
+  transition: transform 0.1s ease-in-out;
+}
+
+.fishhook-objectives-inject.markup details[open] > summary::before,
+.fishhook-objectives-body--adf details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.fishhook-objectives-inject.markup details[open] > summary,
+.fishhook-objectives-body--adf details[open] > summary {
+  border-bottom: 1px solid #dfe1e6;
+}
+
+/* Everything after <summary>: the folded body. */
+.fishhook-objectives-inject.markup details > summary ~ *,
+.fishhook-objectives-body--adf details > summary ~ * {
+  margin-left: 10px;
+  margin-right: 10px;
+}
+
+.fishhook-objectives-inject.markup details > summary ~ *:first-of-type,
+.fishhook-objectives-body--adf details > summary ~ *:first-of-type {
+  margin-top: 8px;
+}
+
+.fishhook-objectives-inject.markup details > summary ~ *:last-child,
+.fishhook-objectives-body--adf details > summary ~ *:last-child {
+  margin-bottom: 8px;
+}
+
 .fishhook-desc-panel__body .fishhook-objectives-inject.markup .code.panel {
   display: block !important;
   margin: 8px 0 !important;

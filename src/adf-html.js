@@ -390,7 +390,7 @@
       case 'expand':
       case 'nestedExpand': {
         const title = escapeHtml(node.attrs?.title || '');
-        return `<details open><summary>${title}</summary>${children(node, options)}</details>`;
+        return `<details><summary>${title}</summary>${children(node, options)}</details>`;
       }
       case 'layoutSection':
       case 'layoutColumn':

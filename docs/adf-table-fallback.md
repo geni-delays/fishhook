@@ -243,7 +243,9 @@ Cloud Jira 본문의 heading은 위쪽 여백을 `margin-top: var(--ds-space-250
 아래를 감수한다 — 리터럴 마크업 덩어리보다는 낫다는 판단이다.
 
 - `inlineCard` / `blockCard`는 스마트 링크가 아니라 **URL 텍스트 링크**로 나온다.
-- `expand`는 항상 펼친 `<details open>`이다.
+- `expand`는 `<details>`로 나오며 **기본은 접힌 상태**다 (summary 클릭으로 펼친다).
+  브라우저 기본 삼각형 대신 `fisheye-content.css`가 Jira 비슷한 제목 바·회전 셰브런·
+  테두리를 입힌다 (`.fishhook-objectives-inject.markup details`, `.fishhook-objectives-body--adf details`).
 - `layoutSection`(다단)은 단 구분 없이 `<div>`로 이어 붙는다.
 - 코드 블록은 Jira의 `.code.panel` 대신 `<pre><code>`다 (CSS가 둘 다 처리한다).
 
@@ -304,3 +306,5 @@ Markdown 복사(`buildDescriptionMarkdown`)도 같은 맵을 받는다 — 없�
 - [ ] 중괄호·별표가 없는 **정상 Cloud 이슈** → 렌더 결과가 이전과 동일 (오탐 회귀 없음)
 - [ ] 코드블록 안에 `----` / `||a||b||` / `h4.` 를 **일부러 써 넣은** 이슈 → 재렌더가 발동하지 않음
 - [ ] Server/DC(위키 마크업) 이슈 → 기존과 동일 (판정 자체가 돌지 않음)
+- [ ] 재렌더된 문서의 `expand`(펼치기) 블록 → **접힌 상태**로 나오고 제목 클릭 시 펼쳐짐
+- [ ] 그 `expand` 블록 → 테두리 있는 제목 바로 보이고, 펼치면 셰브런이 90도 돌아가며 본문이 안쪽 여백을 가짐
