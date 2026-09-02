@@ -25,6 +25,7 @@ Fisheye 리뷰 페이지 (/cru/...)
     -> includeMarkdown: true 이면 markdown(본문)도 함께 — 툴바 팝업의 복사 기능
 
   content/description-renderer.js  -> 코드블록/인라인 코드/placeholder 보정
+  content/code-copy.js             -> 코드 패널 우상단 복사 버튼
   content/media-loader.js          -> <video> hydration (background 경유 blob URL)
   content/image-lightbox.js        -> 클릭 전체화면 오버레이 (이미지/PDF/텍스트)
   content/attachment-list.js       -> 본문 하단 첨부파일 목록 + 타입별 미리보기
@@ -124,6 +125,46 @@ Markdown으로 따로 그린다 — [issue-markdown-copy.md](./issue-markdown-co
 code panel로 바꾸고, 인라인 코드(`` ` ``, `{{}}`, `<tt>`)를 통일하고,
 남은 `<video>`를 패널에서 `[VIDEO]`로 교체한다.
 
+### 코드 블록 줄 번호
+
+code panel로 바꾼 뒤 `addCodeLineNumbers`가 `pre` 안의 각 줄을
+`<span class="fishhook-code-line">`으로 감싼다. 번호 자체는 텍스트가 아니라
+`fisheye-content.css`의 CSS 카운터(`::before`)가 그리므로 **코드를 복사해도
+번호가 딸려오지 않는다.**
+
+- 나누는 기준은 텍스트가 아니라 `pre`의 HTML이다. `highlightCode`가 만든
+  `code-quote` / `code-keyword` / `code-comment` 스팬이 줄바꿈을 걸치면
+  줄 끝에서 닫고 다음 줄에서 다시 연다 (`wrapCodeLines`).
+- `<br>`도 줄바꿈으로 센다. void 태그는 다시 열지 않는다.
+- 코드 블록 끝의 빈 줄 하나는 버린다. 중간의 빈 줄은 번호를 유지한다.
+- 패널은 `white-space: pre-wrap`이라 긴 줄이 접히는데, 줄 래퍼가
+  `display: block`이므로 번호는 논리적 한 줄에 하나만 붙는다.
+- 이미 `.fishhook-code-line`이 있으면 다시 감싸지 않는다 (재렌더 안전).
+
+### 코드 블록 복사 버튼
+
+`content/code-copy.js`(`FishHookCodeCopy.decorate(root, labels)`)가 주입된 본문의
+`.code.panel`마다 우상단에 복사 버튼을 붙인다. 호출은 두 곳이다 — Fisheye 인라인
+주입(`fisheye-content.js`)과 미리보기 패널(`desc-panel.js`). 둘 다 미디어 hydrate
+직전에 부른다. 이미 버튼이 있는 패널은 건너뛰므로 재렌더에 안전하다.
+
+- **복사할 텍스트는 `pre.textContent`가 아니라 줄 래퍼에서 다시 만든다.**
+  `wrapCodeLines`가 줄바꿈 문자를 버리기 때문에(`pre-wrap`에서 빈 줄로 렌더되므로)
+  `textContent`는 한 줄로 붙어 나온다. `readCodeText`가 `.fishhook-code-line`을
+  모아 `\n`으로 잇는다. 줄 번호는 CSS `::before`라 애초에 들어가지 않는다.
+- 클립보드는 `navigator.clipboard` → `textarea` + `execCommand` 순으로 시도한다.
+  주입 대상 페이지가 http일 수 있어 fallback이 필요하다.
+- 버튼에 글자는 없다. 인라인 SVG 아이콘(클립보드 → 체크 / ×)을 쓰고, 결과는
+  아이콘 교체 + `title`·`aria-label` 교체로 알린다 (1.2초 뒤 원복). 토스트를
+  쓰지 않으므로 `fisheye-content.js`에 의존하지 않는다. 아이콘을 인라인으로 둔
+  이유는 호스트 페이지의 폰트를 알 수 없고, 파일로 두면
+  `web_accessible_resources`를 같이 관리해야 하기 때문이다. `currentColor`라
+  상태 색이 아이콘에 그대로 먹는다.
+- 문구는 `fisheye-content.js`의 content script 메시지 테이블에 있다
+  (`codeCopyAria`, `codeCopied`, `codeCopyFailed` — 화면에 글자가 없으므로
+  전부 `title`/`aria-label`용이다).
+  `src/i18n/i18n.js`는 옵션·팝업 전용이라 여기엔 관여하지 않는다.
+
 상세: [adf-table-fallback.md](./adf-table-fallback.md), [jira-media-handling.md](./jira-media-handling.md)
 
 ## 권한
@@ -174,6 +215,7 @@ node --test
 | `test/issue-key.test.js` | Jira 탭 URL → 이슈 키, origin 비교 |
 | `test/issue-meta.test.js` | 이슈 메타 줄 HTML 빌더 (타입·상태 lozenge·버전/TS 태그, 이스케이프) |
 | `test/toast-action.test.js` | 로그인 안내 토스트 링크 — 대상 오류, 이슈 URL/기본 경로 우선순위, 스킴 차단 |
+| `test/code-block.test.js` | 코드 블록 줄 번호(줄 분할, 빈 줄, 하이라이트 스팬 재개, `<br>`)와 복사 텍스트 재구성 |
 | `test/jira-fetch-errors.test.js` | fetch 실패 코드 구분 — 연결 실패, `404` + 세션 확인(로그인 / 이슈 없음), 본문 없음 |
 
 UI(Objectives 주입, 패널, 라이트박스)는 자동 테스트가 없다. 각 문서 하단의
@@ -193,5 +235,9 @@ service worker가 실제로 뜨는지는 브라우저에서 봐야 한다.
 - [ ] Fisheye 리뷰 페이지에서 Objectives 아이콘 버튼 → 본문·이미지·동영상·표가
       모두 예전과 같이 나온다.
 - [ ] 툴바 팝업 → 미리보기 패널에서 동영상이 `[VIDEO]` placeholder로 나온다.
+- [ ] 코드 블록 좌측에 줄 번호가 1부터 붙고, 긴 줄이 접혀도 번호가 밀리지 않는다.
+- [ ] 코드 블록을 드래그해 복사하면 줄 번호가 섞이지 않는다.
+- [ ] 코드 블록에 마우스를 올리면 우상단에 복사 아이콘이 뜨고, 누르면 체크
+      아이콘으로 바뀐다. 붙여넣은 내용에 줄바꿈이 살아 있고 줄 번호는 없다.
 - [ ] 툴바 팝업 → Markdown 복사가 본문·표·코드블록을 그대로 담는다.
 - [ ] 본문 하단 첨부파일 목록과 이미지 클릭 라이트박스가 동작한다.

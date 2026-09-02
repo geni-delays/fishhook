@@ -433,6 +433,7 @@ a.fishhook-version-tag--ts:hover {
 .fishhook-objectives-inject.markup summary:hover,
 .fishhook-objectives-body--adf summary:hover {
   background: #f4f5f7;
+  color: #42526e;
 }
 
 /* A CSS triangle rather than a glyph, so it cannot pick up the page font. */
@@ -502,6 +503,91 @@ a.fishhook-version-tag--ts:hover {
   background: transparent !important;
   border: 0 !important;
   color: #172b4d !important;
+}
+
+/* Copy button on the code panel. Sits inside the panel's own box (the panel is
+   the positioning context) and stays dim until the pointer is over the panel or
+   the button has keyboard focus, so it does not compete with the code. */
+.fishhook-objectives-inject.markup .code.panel {
+  position: relative;
+}
+
+.fishhook-objectives-inject.markup .fishhook-code-copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #dfe1e6;
+  border-radius: 3px;
+  background: #fff;
+  color: #6b778c;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease-in-out;
+}
+
+.fishhook-objectives-inject.markup .fishhook-code-copy svg {
+  display: block;
+}
+
+.fishhook-objectives-inject.markup .code.panel:hover .fishhook-code-copy,
+.fishhook-objectives-inject.markup .fishhook-code-copy:focus-visible,
+.fishhook-objectives-inject.markup .fishhook-code-copy[data-state] {
+  opacity: 1;
+}
+
+.fishhook-objectives-inject.markup .fishhook-code-copy:hover {
+  background: #f4f5f7;
+}
+
+.fishhook-objectives-inject.markup .fishhook-code-copy[data-state='ok'] {
+  border-color: #abf5d1;
+  color: #006644;
+}
+
+.fishhook-objectives-inject.markup .fishhook-code-copy[data-state='error'] {
+  border-color: #ffbdad;
+  color: #bf2600;
+}
+
+/* Line numbers in the code panel gutter. The digits come from a CSS counter on
+   each `.fishhook-code-line` wrapper (added by description-renderer.js), so they
+   are never part of the text the user copies. `display: block` means one wrapper
+   = one logical line, which keeps the numbering right even though the panel
+   wraps long lines with `pre-wrap`. Scoped without `.fishhook-desc-panel__body`
+   so the inline Fisheye injection gets the gutter too. */
+.fishhook-objectives-inject.markup .code.panel pre {
+  counter-reset: fishhook-code-line;
+}
+
+.fishhook-objectives-inject.markup .fishhook-code-line {
+  display: block;
+  position: relative;
+  counter-increment: fishhook-code-line;
+  padding-left: 3.6em;
+  min-height: 1.45em;
+}
+
+.fishhook-objectives-inject.markup .fishhook-code-line::before {
+  content: counter(fishhook-code-line);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2.4em;
+  padding-right: 0.6em;
+  border-right: 1px solid #dfe1e6;
+  text-align: right;
+  color: #97a0af;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
 }
 
 .fishhook-desc-panel__body .fishhook-objectives-inject.markup .code-quote {

@@ -185,6 +185,82 @@
     });
   }
 
+  // Code panels get a left gutter with line numbers. The numbers are drawn by a
+  // CSS counter on each line wrapper instead of being written into the text, so
+  // copying the block copies code only. Splitting on the HTML (not on the text)
+  // keeps the syntax spans Jira/`highlightCode` already produced: a span that
+  // straddles a newline is closed at the break and reopened on the next line.
+  const CODE_LINE_CLASS = 'fishhook-code-line';
+  const TOKEN_RE = /<[^>]*>|[^<]+/g;
+  const VOID_TAG_RE = /^<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i;
+  const BR_TAG_RE = /^<br\b[^>]*>$/i;
+
+  function tagName(tag) {
+    const match = /^<\/?\s*([a-z0-9-]+)/i.exec(tag);
+    return match ? match[1].toLowerCase() : '';
+  }
+
+  function wrapCodeLines(html) {
+    const source = String(html || '');
+    if (!source) return '';
+
+    const lines = [];
+    const openTags = [];
+    let current = '';
+
+    const closeLine = () => {
+      let ending = '';
+      for (let i = openTags.length - 1; i >= 0; i -= 1) ending += `</${tagName(openTags[i])}>`;
+      lines.push(current + ending);
+      current = openTags.join('');
+    };
+
+    const tokens = source.match(TOKEN_RE) || [];
+    tokens.forEach((token) => {
+      if (token[0] !== '<') {
+        const parts = token.split('\n');
+        parts.forEach((part, index) => {
+          if (index > 0) closeLine();
+          current += part;
+        });
+        return;
+      }
+
+      if (BR_TAG_RE.test(token)) {
+        closeLine();
+        return;
+      }
+
+      current += token;
+      if (token.startsWith('</')) {
+        const name = tagName(token);
+        for (let i = openTags.length - 1; i >= 0; i -= 1) {
+          if (tagName(openTags[i]) === name) {
+            openTags.splice(i, 1);
+            break;
+          }
+        }
+        return;
+      }
+      if (!VOID_TAG_RE.test(token) && !token.endsWith('/>')) openTags.push(token);
+    });
+    closeLine();
+
+    // A code block usually ends with a newline; that trailing empty line would
+    // otherwise get a number of its own.
+    while (lines.length > 1 && !lines[lines.length - 1].trim()) lines.pop();
+
+    return lines.map((line) => `<span class="${CODE_LINE_CLASS}">${line}</span>`).join('');
+  }
+
+  function addCodeLineNumbers(doc) {
+    doc.querySelectorAll('.code.panel pre').forEach((pre) => {
+      if (pre.querySelector(`.${CODE_LINE_CLASS}`)) return;
+      const wrapped = wrapCodeLines(pre.innerHTML);
+      if (wrapped) pre.innerHTML = wrapped;
+    });
+  }
+
   function normalizeTables(doc) {
     doc.querySelectorAll('table').forEach((table) => {
       table.classList.add('wiki-table');
@@ -513,6 +589,7 @@
       convertCodeBlocks(doc);
       unwrapCodeWrappers(doc);
       ensureCodeContentWrapper(doc);
+      addCodeLineNumbers(doc);
       normalizeTables(doc);
       normalizeMedia(doc);
       if (options.videoMode === 'placeholder') {
@@ -528,5 +605,5 @@
     }
   }
 
-  window.FishHookDescriptionRenderer = { render };
+  window.FishHookDescriptionRenderer = { render, wrapCodeLines };
 })();

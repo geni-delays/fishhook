@@ -195,6 +195,8 @@
       : '';
     if (attachmentsHtml) body.insertAdjacentHTML('beforeend', attachmentsHtml);
 
+    window.FishHookCodeCopy?.decorate(body, labels);
+
     window.FishHookMediaLoader?.hydrate(body)?.catch((error) => {
       console.warn('[fishhook][desc-panel] Failed to hydrate Jira media.', error);
     });

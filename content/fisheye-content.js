@@ -86,6 +86,9 @@
       attachmentsTitle: '첨부파일',
       attachmentOpenInTab: '새 탭에서 열기',
       attachmentOpenFailed: '첨부파일을 열지 못했습니다.',
+      codeCopyAria: '코드 블록 복사',
+      codeCopied: '복사됨',
+      codeCopyFailed: '복사 실패',
     },
     en: {
       loadAriaLabel: 'Load Jira content',
@@ -128,6 +131,9 @@
       attachmentsTitle: 'Attachments',
       attachmentOpenInTab: 'Open in a new tab',
       attachmentOpenFailed: 'Could not open the attachment.',
+      codeCopyAria: 'Copy code block',
+      codeCopied: 'Copied',
+      codeCopyFailed: 'Copy failed',
     },
   };
 
@@ -671,6 +677,14 @@
     };
   }
 
+  function getCodeCopyLabels() {
+    return {
+      codeCopyAria: t('codeCopyAria'),
+      codeCopied: t('codeCopied'),
+      codeCopyFailed: t('codeCopyFailed'),
+    };
+  }
+
   function renderJiraBody(data) {
     if (data.loading) {
       return `<p class="wiki-p fishhook-objectives-loading">${escapeHtml(data.text || t('loading'))}</p>`;
@@ -716,6 +730,7 @@
       `<div class="fishhook-objectives-inject markup">${renderJiraBody(data)}</div>`;
 
     host.querySelector('.fishhook-objectives-restore')?.addEventListener('click', restoreObjectivesBody);
+    window.FishHookCodeCopy?.decorate(host, getCodeCopyLabels());
     hydrateInjectedMedia(host);
     syncObjectivesButtonVisibility();
     return true;
@@ -815,6 +830,7 @@
       openJira: t('openJira'),
       ...getIssueMetaLabels(),
       ...getAttachmentLabels(),
+      ...getCodeCopyLabels(),
     };
   }
 
