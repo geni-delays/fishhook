@@ -31,6 +31,7 @@ Fisheye 리뷰 페이지 (/cru/...)
   content/attachment-list.js       -> 본문 하단 첨부파일 목록 + 타입별 미리보기
   content/issue-meta.js            -> 이슈 타입/상태/Fix·Affects versions/TS 이슈 줄 (배너·패널 공용)
   content/toast-action.js          -> 로그인 안내 토스트의 링크 노출 여부·주소 결정 (DOM 접근 없음)
+  content/issue-link.js            -> Fisheye 화면의 GS-XXXXX 이슈 키에 Jira 링크 (리뷰 페이지 밖에서도 동작)
     -> Objectives 영역 주입 또는 우측 하단 패널 렌더
 ```
 

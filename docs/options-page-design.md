@@ -234,6 +234,21 @@ fishhook.autoLoadObjectives
 fishhook.showDescriptionPanelFab
 ```
 
+### 이슈 키 링크
+
+역할:
+
+- Fisheye 화면의 `GS-12345` 형태 이슈 키에 Jira 링크를 걸지 정한다.
+- 기본값은 **켬**이다. 저장값이 없으면 켠 것으로 읽는다(`!== false` 비교).
+
+저장 키:
+
+```text
+fishhook.linkIssueKeys
+```
+
+동작 규칙은 [issue-key-linking.md](./issue-key-linking.md) 참고.
+
 ### 실험적 기능 (🧪)
 
 역할:

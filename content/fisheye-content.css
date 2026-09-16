@@ -22,7 +22,7 @@
 
 .fishhook-objectives-button:focus-visible {
   color: rgb(120, 182, 0);
-  outline: 2px solid rgba(120, 182, 0, 0.45);
+  outline: 2px solid rgba(0, 82, 204, 0.45);
   outline-offset: 2px;
 }
 
@@ -1145,4 +1145,60 @@ body.fishhook-image-lightbox-active {
 .fishhook-toast__close:focus-visible {
   color: #172b4d;
   background: #ebecf0;
+}
+
+/* Inline Jira issue key link.
+
+   At rest this declares nothing that paints: color, weight and any underline
+   come from Fisheye's own rules, so a linked key looks exactly like the text
+   or the link that was there before. The extension only shows itself on hover
+   and keyboard focus, where a gradient underline wipes in from the left and
+   the text takes the accent color.
+
+   Only `background-size` animates (0 -> full width), so the wipe runs on the
+   compositor, and nothing moves the text or changes the line box. */
+.fishhook-issue-link,
+a.fishhook-issue-link {
+  /* Atlassian link blues, all three already used elsewhere in this stylesheet.
+     The resting state is Fisheye's own link color now, so a green hover would
+     jump hue on contact; staying in the blue family reads as the same link
+     getting emphasis, which is also how Jira Cloud marks an issue key. */
+  --fishhook-issue-link-active: linear-gradient(
+    90deg,
+    #3572b0 0%,
+    #0052cc 55%,
+    #0747a6 100%
+  );
+  cursor: pointer;
+  padding-bottom: 2px;
+  background-image: var(--fishhook-issue-link-active);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0 2px;
+  transition: background-size 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.fishhook-issue-link:hover,
+a.fishhook-issue-link:hover,
+.fishhook-issue-link:focus-visible,
+a.fishhook-issue-link:focus-visible {
+  color: #0747a6;
+  /* Fisheye underlines links on hover. That line would sit right on top of the
+     gradient we are drawing, so it is suppressed - `!important` because the
+     host rule is often id-scoped and no selector we can write outranks it. */
+  text-decoration: none !important;
+  background-size: 100% 2px;
+}
+
+.fishhook-issue-link:focus-visible,
+a.fishhook-issue-link:focus-visible {
+  outline: 2px solid rgba(120, 182, 0, 0.45);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fishhook-issue-link,
+  a.fishhook-issue-link {
+    transition: none;
+  }
 }

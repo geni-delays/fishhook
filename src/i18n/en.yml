@@ -60,6 +60,9 @@ options:
   descPanelFab:
     label: Description preview button
     enable: Show Description preview button (📖) at the bottom-right of Fisheye
+  linkIssueKeys:
+    label: Issue key links
+    enable: Link GS-12345 style issue keys on Fisheye pages to Jira
   experimental:
     label: Experimental features
     enable: Turn on features that are still in development.
@@ -77,6 +80,8 @@ toast:
   saveFailed: Could not save settings.
   autoLoadObjectivesEnabled: Jira content now loads automatically on Fisheye review pages.
   autoLoadObjectivesDisabled: Jira content no longer loads automatically.
+  linkIssueKeysEnabled: Issue keys on Fisheye pages now link to Jira.
+  linkIssueKeysDisabled: Issue keys on Fisheye pages are no longer linked.
   descPanelFabEnabled: The Description preview button is now shown.
   descPanelFabDisabled: The Description preview button is now hidden.
   experimentalEnabled: Experimental features are on.

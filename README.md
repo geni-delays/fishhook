@@ -33,6 +33,7 @@ Fisheye 리뷰 제목에서 Jira 이슈 키를 찾아, Jira REST API로 받아�
 | TS JIRA 경로 | `fishhook.tsJiraBaseUrl` | TS 이슈 링크의 기준 경로 (`https://tech.example.com/jira`). 선택 항목이고, 비우면 Jira 경로를 쓴다 |
 | Jira 자동 렌더링 | `fishhook.autoLoadObjectives` | 리뷰 페이지를 열면 버튼 없이 Objectives에 자동 표시 (기본 끔) |
 | 미리보기 FAB | `fishhook.showDescriptionPanelFab` | 우측 하단 플로팅 버튼 표시 (기본 끔) |
+| 이슈 키 링크 | `fishhook.linkIssueKeys` | Fisheye 화면의 `GS-12345` 이슈 키에 Jira 링크를 건다 (기본 **켬**) |
 | 🧪 실험적 기능 | `fishhook.experimentalFeatures` | 다듬는 중인 기능을 켠다 (기본 끔). 현재 목록은 환경설정 카드 안에 표시 |
 | 언어 | `fishhook.language` | `auto` / `en` / `ko` |
 

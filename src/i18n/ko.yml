@@ -60,6 +60,9 @@ options:
   descPanelFab:
     label: Description 미리보기 버튼
     enable: Fisheye 우하단에 Description 미리보기 버튼(📖) 표시
+  linkIssueKeys:
+    label: 이슈 키 링크
+    enable: Fisheye 화면의 GS-12345 형태 이슈 키에 Jira 링크를 겁니다
   experimental:
     label: 실험적 기능
     enable: 아직 개발중인 기능을 사용합니다.
@@ -77,6 +80,8 @@ toast:
   saveFailed: 설정을 저장하지 못했습니다.
   autoLoadObjectivesEnabled: Fisheye 리뷰 화면에서 Jira 내용을 자동으로 불러옵니다.
   autoLoadObjectivesDisabled: Jira 내용을 자동으로 불러오지 않습니다.
+  linkIssueKeysEnabled: Fisheye 화면의 이슈 키에 Jira 링크를 겁니다.
+  linkIssueKeysDisabled: Fisheye 화면의 이슈 키에 링크를 걸지 않습니다.
   descPanelFabEnabled: Description 미리보기 버튼을 표시합니다.
   descPanelFabDisabled: Description 미리보기 버튼을 숨깁니다.
   experimentalEnabled: 실험적 기능을 켰습니다.

@@ -14,6 +14,10 @@
   const AUTO_LOAD_OBJECTIVES_KEY = 'fishhook.autoLoadObjectives';
   // Off by default: everything behind this flag is still being tried out.
   const EXPERIMENTAL_FEATURES_KEY = 'fishhook.experimentalFeatures';
+  // On by default: a Fisheye whose Application Link works keeps its own anchors
+  // (the rewrite only touches links that point away from the configured Jira),
+  // so turning this on for everyone costs nothing there.
+  const LINK_ISSUE_KEYS_KEY = 'fishhook.linkIssueKeys';
   // The Objectives markup can land after document_idle on slower reviews, so the
   // auto load keeps looking for a while instead of giving up on the first miss.
   const AUTO_LOAD_RETRY_MS = 500;
@@ -242,6 +246,16 @@
     } catch (error) {
       console.warn(LOG, 'Failed to read Description panel FAB setting.', error);
       return false;
+    }
+  }
+
+  async function getLinkIssueKeys() {
+    try {
+      const data = await chrome.storage.sync.get(LINK_ISSUE_KEYS_KEY);
+      return data[LINK_ISSUE_KEYS_KEY] !== false;
+    } catch (error) {
+      console.warn(LOG, 'Failed to read issue key link setting.', error);
+      return true;
     }
   }
 
@@ -1285,11 +1299,60 @@
     });
   }
 
+  // Unlike the Objectives button this is not limited to /cru/ review pages: the
+  // dashboard, the "My reviews" list and the review titles there carry the same
+  // dead issue links.
+  function syncIssueLinks(fisheyeBaseUrl, enabled) {
+    const linker = window.FishHookIssueLink;
+    if (!linker) return;
+    if (!enabled || !isCurrentFisheyePage(fisheyeBaseUrl)) {
+      linker.stop();
+      return;
+    }
+    getConfiguredJiraBaseUrl().then((jiraBaseUrl) => {
+      if (!jiraBaseUrl) {
+        linker.stop();
+        return;
+      }
+      linker.start({ jiraBaseUrl, title: t('openJira') });
+    });
+  }
+
+  async function initIssueLinkFeature() {
+    await refreshActiveLanguage();
+    const fisheyeBaseUrl = await getConfiguredFisheyeBaseUrl();
+    let enabled = await getLinkIssueKeys();
+    syncIssueLinks(fisheyeBaseUrl, enabled);
+
+    if (!isExtensionContextValid()) return;
+
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'sync') return;
+      if (
+        !changes[LINK_ISSUE_KEYS_KEY] &&
+        !changes[FISHEYE_URL_STORAGE_KEY] &&
+        !changes['fishhook.jiraBaseUrl']
+      ) {
+        return;
+      }
+      if (changes[LINK_ISSUE_KEYS_KEY]) {
+        enabled = changes[LINK_ISSUE_KEYS_KEY].newValue !== false;
+      }
+      getConfiguredFisheyeBaseUrl().then((nextFisheyeBaseUrl) => {
+        syncIssueLinks(nextFisheyeBaseUrl, enabled);
+      });
+    });
+  }
+
   initObjectivesButtonFeature().catch((error) => {
     console.warn(LOG, 'Failed to initialize Fisheye content script.', error);
   });
 
   initDescPanelFeature().catch((error) => {
     console.warn(LOG, 'Failed to initialize Description panel feature.', error);
+  });
+
+  initIssueLinkFeature().catch((error) => {
+    console.warn(LOG, 'Failed to initialize Jira issue key links.', error);
   });
 })();

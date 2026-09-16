@@ -7,6 +7,7 @@ const STORAGE_KEYS = {
   language: 'fishhook.language',
   autoLoadObjectives: 'fishhook.autoLoadObjectives',
   showDescriptionPanelFab: 'fishhook.showDescriptionPanelFab',
+  linkIssueKeys: 'fishhook.linkIssueKeys',
   experimentalFeatures: 'fishhook.experimentalFeatures',
 };
 
@@ -22,6 +23,7 @@ const tsJiraError = document.getElementById('ts-jira-url-error');
 const saveButton = document.getElementById('save-button');
 const autoLoadObjectives = document.getElementById('auto-load-objectives');
 const showDescPanelFab = document.getElementById('show-desc-panel-fab');
+const linkIssueKeys = document.getElementById('link-issue-keys');
 const experimentalFeatures = document.getElementById('experimental-features');
 const toastRoot = document.getElementById('toast-root');
 
@@ -151,6 +153,9 @@ async function loadSettings() {
     tsJiraInput.value = data[STORAGE_KEYS.tsJiraUrl] || '';
     autoLoadObjectives.checked = data[STORAGE_KEYS.autoLoadObjectives] === true;
     showDescPanelFab.checked = data[STORAGE_KEYS.showDescriptionPanelFab] === true;
+    // Default on, unlike the toggles above: an absent value means the user has
+    // never seen this setting, and linking is the behavior they want by then.
+    linkIssueKeys.checked = data[STORAGE_KEYS.linkIssueKeys] !== false;
     // Default off: an absent value must not read as enabled.
     experimentalFeatures.checked = data[STORAGE_KEYS.experimentalFeatures] === true;
     clearFieldError(jiraInput, jiraError);
@@ -200,6 +205,7 @@ async function saveSettings(event) {
       [STORAGE_KEYS.language]: languageSelect.value,
       [STORAGE_KEYS.autoLoadObjectives]: autoLoadObjectives.checked,
       [STORAGE_KEYS.showDescriptionPanelFab]: showDescPanelFab.checked,
+      [STORAGE_KEYS.linkIssueKeys]: linkIssueKeys.checked,
       [STORAGE_KEYS.experimentalFeatures]: experimentalFeatures.checked,
     });
     jiraInput.value = jiraUrl;
@@ -245,6 +251,21 @@ showDescPanelFab.addEventListener('change', async () => {
     );
   } catch (_) {
     showDescPanelFab.checked = !enabled;
+    showToast(t('toast.saveFailed'), 'error');
+  }
+});
+linkIssueKeys.addEventListener('change', async () => {
+  const enabled = linkIssueKeys.checked;
+  try {
+    await chrome.storage.sync.set({
+      [STORAGE_KEYS.linkIssueKeys]: enabled,
+    });
+    showToast(
+      enabled ? t('toast.linkIssueKeysEnabled') : t('toast.linkIssueKeysDisabled'),
+      'success'
+    );
+  } catch (_) {
+    linkIssueKeys.checked = !enabled;
     showToast(t('toast.saveFailed'), 'error');
   }
 });
