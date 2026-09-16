@@ -13,7 +13,10 @@
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : null, function () {
   'use strict';
 
-  const ISSUE_KEY_RE = /^[A-Z][A-Z0-9]+-\d+$/;
+  // Two letters before the dash, digits of any length after it - the same shape
+  // `content/issue-link.js` and `content/fisheye-content.js` use. Anything
+  // looser also matches acronyms like UTF-8 and SHA-256.
+  const ISSUE_KEY_RE = /^[A-Z]{2}-\d+$/;
   // Query params Jira uses to point at an issue while the path shows a board.
   const ISSUE_QUERY_KEYS = ['selectedIssue', 'issueKey', 'selectedissue'];
 

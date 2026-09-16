@@ -141,8 +141,13 @@
     },
   };
 
-  const ISSUE_KEY_AT_START_RE = /^\s*([A-Z][A-Z0-9]+-\d+)\b/i;
-  const ISSUE_KEY_TOKEN_RE = /\b([A-Z][A-Z0-9]+-\d+)\b/gi;
+  // Two letters before the dash, digits of any length after it. The looser
+  // `[A-Z][A-Z0-9]+` shape also matched UTF-8, SHA-256 and ISO-8601, which turn
+  // up in review titles. Same rule as `content/issue-link.js`.
+  const ISSUE_KEY_TOKEN_RE = /\b([A-Z]{2}-\d+)\b/gi;
+  // Strips the leading key off a title for display. Wider than the rule above on
+  // purpose: the review key has to come off too, while `UTF-8` must survive.
+  const TITLE_KEY_STRIP_RE = /\b(?:[A-Z]{2}-\d+|RGS-\d+)\b/gi;
 
   function resolveBrowserLanguage() {
     const candidates = Array.isArray(navigator.languages) && navigator.languages.length
@@ -395,20 +400,18 @@
   }
 
   function isFisheyeReviewKey(key) {
-    return /^RGS-\d+$/i.test(normalizeIssueKey(key));
+    return /^(?:RGS|CR)-\d+$/i.test(normalizeIssueKey(key));
   }
 
-  function pickJiraIssueKeyFromText(raw, preferStart) {
+  // The rule lives in `content/issue-link.js`, which loads first and is the one
+  // place that decides what an issue key looks like.
+  function pickIssueKeyAtStart(raw) {
+    return window.FishHookIssueLink?.pickIssueKeyAtStart(raw) || null;
+  }
+
+  function pickJiraIssueKeyFromText(raw) {
     const text = String(raw || '').trim();
     if (!text) return null;
-
-    if (preferStart !== false) {
-      const atStart = text.match(ISSUE_KEY_AT_START_RE);
-      if (atStart) {
-        const key = normalizeIssueKey(atStart[1]);
-        if (!isFisheyeReviewKey(key)) return key;
-      }
-    }
 
     ISSUE_KEY_TOKEN_RE.lastIndex = 0;
     const keys = [];
@@ -421,7 +424,7 @@
   }
 
   function parseIssueKeyFromBrowseHref(href) {
-    const match = String(href || '').match(/\/browse\/([A-Z][A-Z0-9]+-\d+)(?:[/?#]|$)/i);
+    const match = String(href || '').match(/\/browse\/([A-Z]{2}-\d+)(?:[/?#]|$)/i);
     if (!match) return null;
     const key = normalizeIssueKey(match[1]);
     return isFisheyeReviewKey(key) ? null : key;
@@ -433,7 +436,7 @@
       const key = url.searchParams.get('key');
       if (!key) return null;
       const normalized = normalizeIssueKey(key);
-      return /^[A-Z][A-Z0-9]+-\d+$/.test(normalized) && !isFisheyeReviewKey(normalized)
+      return /^[A-Z]{2}-\d+$/.test(normalized) && !isFisheyeReviewKey(normalized)
         ? normalized
         : null;
     } catch (_) {
@@ -448,12 +451,12 @@
         const href = link.getAttribute('href') || link.href;
         const fromBrowse = parseIssueKeyFromBrowseHref(href);
         if (fromBrowse) return fromBrowse;
-        const fromText = pickJiraIssueKeyFromText(link.textContent, true);
+        const fromText = pickIssueKeyAtStart(link.textContent);
         if (fromText) return fromText;
         const fromQuery = parseIssueKeyFromQueryHref(href);
         if (fromQuery) return fromQuery;
       }
-      const fromRoot = pickJiraIssueKeyFromText(root.textContent, true);
+      const fromRoot = pickIssueKeyAtStart(root.textContent);
       if (fromRoot) return fromRoot;
     }
     return null;
@@ -469,8 +472,8 @@
       text = text.replace(new RegExp(`^[\\s\\-–—:·|]+`), '');
     }
 
-    ISSUE_KEY_TOKEN_RE.lastIndex = 0;
-    text = text.replace(ISSUE_KEY_TOKEN_RE, '');
+    TITLE_KEY_STRIP_RE.lastIndex = 0;
+    text = text.replace(TITLE_KEY_STRIP_RE, '');
     text = text.replace(/^[«»"'""\s\-–—:·|]+/, '').trim();
     return text;
   }
@@ -518,10 +521,12 @@
       ),
     ];
     for (const candidate of candidates) {
-      const key = pickJiraIssueKeyFromText(candidate.textContent, false);
+      const key = pickIssueKeyAtStart(candidate.textContent);
       if (key) return key;
     }
-    return pickJiraIssueKeyFromText(document.title, false);
+    // `document.title` is the last resort and is not the review title element,
+    // so a key anywhere in it is better than none.
+    return pickIssueKeyAtStart(document.title) || pickJiraIssueKeyFromText(document.title);
   }
 
   function escapeHtml(text) {

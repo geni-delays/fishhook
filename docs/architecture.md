@@ -10,7 +10,7 @@ Fisheye 리뷰 페이지 (/cru/...)
   content/fisheye-content.js
     -> 저장된 Fisheye origin과 현재 origin 비교
     -> Objectives heading 탐색 -> 아이콘 버튼 삽입
-    -> 제목/링크/query에서 Jira issue key 추출
+    -> 제목 맨 앞/링크/query에서 Jira issue key 추출 (키는 [A-Z]{2}-\d+)
     -> chrome.runtime.sendMessage(FISHHOOK_FETCH_JIRA_CONTENT)
 
   background.js (service worker) — storage / fetch / 메시지 계약만

@@ -26,11 +26,19 @@
   // Fisheye's ajax redraws arrive in bursts; one pass per burst is enough.
   const DEBOUNCE_MS = 200;
   const DONE_ATTR = 'data-fishhook-issue-link';
-  const ISSUE_KEY_RE = /\b([A-Z][A-Z0-9]+-\d+)\b/g;
-  const ISSUE_KEY_EXACT_RE = /^[A-Z][A-Z0-9]+-\d+$/;
+  // Exactly two letters before the dash, digits of any length after it. The
+  // looser `[A-Z][A-Z0-9]+` shape also matched UTF-8, SHA-256, ISO-8601 and
+  // CVE-2024, which turn up in review titles often enough to matter. Every
+  // project key here is two letters, so the tighter rule costs nothing.
+  const ISSUE_KEY_RE = /\b([A-Z]{2}-\d+)\b/g;
+  const ISSUE_KEY_EXACT_RE = /^[A-Z]{2}-\d+$/;
   // Crucible review keys live on this same Fisheye host and are not Jira issues.
-  const REVIEW_KEY_RE = /^(?:RGS|CR)-\d+$/;
-  const BROWSE_HREF_RE = /\/browse\/([A-Z][A-Z0-9]+-\d+)(?:[/?#]|$)/i;
+  // `RGS-` cannot reach here any more - three letters - but `CR-` still can.
+  const REVIEW_KEY_RE = /^CR-\d+$/;
+  const BROWSE_HREF_RE = /\/browse\/([A-Z]{2}-\d+)(?:[/?#]|$)/i;
+  // A review title carries its issue key at the front, optionally behind the
+  // review key Fisheye labels it with. Anything further along is a mention.
+  const ISSUE_KEY_AT_START_RE = /^\s*(?:(?:RGS|CR)-\d+\s*[:\-–—]?\s*)?([A-Z]{2}-\d+)\b/i;
 
   // Tags whose text is code, markup or form state - never prose with a key in it.
   const SKIP_TAGS = new Set([
@@ -48,6 +56,16 @@
   function isLinkableKey(raw) {
     const key = normalizeKey(raw);
     return ISSUE_KEY_EXACT_RE.test(key) && !REVIEW_KEY_RE.test(key);
+  }
+
+  // Used by `fisheye-content.js` to decide which issue a review page is about:
+  // "GS-99 수정 (GS-12 후속)" is about GS-99, so only the front of the title
+  // counts and a key mentioned later never wins.
+  function pickIssueKeyAtStart(raw) {
+    const match = String(raw == null ? '' : raw).trim().match(ISSUE_KEY_AT_START_RE);
+    if (!match) return null;
+    const key = normalizeKey(match[1]);
+    return isLinkableKey(key) ? key : null;
   }
 
   function buildIssueUrl(jiraBaseUrl, key) {
@@ -297,6 +315,7 @@
   window.FishHookIssueLink = {
     LINK_CLASS,
     isLinkableKey,
+    pickIssueKeyAtStart,
     buildIssueUrl,
     splitByIssueKey,
     shouldSkipElement,

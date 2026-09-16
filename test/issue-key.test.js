@@ -9,8 +9,8 @@ const { parseJiraIssueKeyFromUrl, isSameOrigin, looksLikeIssueKey } = require('.
 
 test('reads the key from a /browse/ URL', () => {
   assert.strictEqual(
-    parseJiraIssueKeyFromUrl('https://jira.example.com/browse/PROJ-123'),
-    'PROJ-123'
+    parseJiraIssueKeyFromUrl('https://jira.example.com/browse/GS-123'),
+    'GS-123'
   );
 });
 
@@ -29,8 +29,8 @@ test('reads the key from a board URL query parameter', () => {
     'GS-7'
   );
   assert.strictEqual(
-    parseJiraIssueKeyFromUrl('https://jira.example.com/secure/RapidBoard.jspa?rapidView=3&selectedIssue=PROJ-8'),
-    'PROJ-8'
+    parseJiraIssueKeyFromUrl('https://jira.example.com/secure/RapidBoard.jspa?rapidView=3&selectedIssue=GS-8'),
+    'GS-8'
   );
 });
 
@@ -65,32 +65,35 @@ test('returns an empty string when the URL carries no issue key', () => {
 
 test('uppercases a lowercase key', () => {
   assert.strictEqual(
-    parseJiraIssueKeyFromUrl('https://jira.example.com/browse/proj-123'),
-    'PROJ-123'
+    parseJiraIssueKeyFromUrl('https://jira.example.com/browse/gs-123'),
+    'GS-123'
   );
 });
 
 test('rejects segments that only look like a key', () => {
-  assert.strictEqual(looksLikeIssueKey('PROJ-123'), true);
+  assert.strictEqual(looksLikeIssueKey('GS-123'), true);
   assert.strictEqual(looksLikeIssueKey('P-1'), false);
-  assert.strictEqual(looksLikeIssueKey('PROJ-'), false);
+  assert.strictEqual(looksLikeIssueKey('GS-'), false);
+  // Three letters or more is an acronym, not a project key here.
+  assert.strictEqual(looksLikeIssueKey('UTF-8'), false);
+  assert.strictEqual(looksLikeIssueKey('SHA-256'), false);
   assert.strictEqual(looksLikeIssueKey('release-report-all-issues'), false);
 });
 
 test('matches the tab against the configured Jira origin only', () => {
   assert.strictEqual(
-    isSameOrigin('https://jira.example.com/browse/PROJ-1', 'https://jira.example.com'),
+    isSameOrigin('https://jira.example.com/browse/GS-1', 'https://jira.example.com'),
     true
   );
   // The options page stores an origin, but a hand-typed host has to work too.
   assert.strictEqual(
-    isSameOrigin('https://jira.example.com/browse/PROJ-1', 'jira.example.com'),
+    isSameOrigin('https://jira.example.com/browse/GS-1', 'jira.example.com'),
     true
   );
   assert.strictEqual(
-    isSameOrigin('https://other.atlassian.net/browse/PROJ-1', 'https://jira.example.com'),
+    isSameOrigin('https://other.atlassian.net/browse/GS-1', 'https://jira.example.com'),
     false
   );
-  assert.strictEqual(isSameOrigin('https://jira.example.com/browse/PROJ-1', ''), false);
+  assert.strictEqual(isSameOrigin('https://jira.example.com/browse/GS-1', ''), false);
   assert.strictEqual(isSameOrigin('', 'https://jira.example.com'), false);
 });
