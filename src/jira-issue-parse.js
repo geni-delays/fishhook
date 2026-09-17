@@ -43,6 +43,7 @@
   const {
     restoreColorMarks,
     restoreAdfMacroPlaceholders,
+    foldFlattenedExpands,
     restoreCascadedCodeFences,
     restoreSplitCodeBlocks,
     replaceWikiMangledHtml,
@@ -88,6 +89,8 @@
       html = restoreCascadedCodeFences(html, ...media);
       html = restoreSplitCodeBlocks(html, adf);
       html = replaceWikiMangledHtml(html, ...media);
+      // After the re-render above, so a rebuilt document keeps the <details> it already has.
+      html = foldFlattenedExpands(html, adf);
       html = restoreAdfTableWidths(html, adf);
       const text = stripHtmlToText(html);
       if (hasRenderableHtml(html, text)) return { html, text };

@@ -115,6 +115,7 @@ renderedFields.description
   -> restoreAdfMacroPlaceholders   # <!-- ADF macro (type='table') --> -> ADF에서 복원
   -> restoreCascadedCodeFences / restoreSplitCodeBlocks
   -> replaceWikiMangledHtml        # 위키 마크업이 새어나오면 문서 전체를 ADF에서 재렌더
+  -> foldFlattenedExpands          # 납작해진 expand(<p><b>제목</b></p>)를 <details>로 다시 접음
   -> restoreAdfTableWidths         # 모든 표에 ADF 열 폭을 <colgroup>으로 복원
   -> (본문이 비면) ADF 평문 폴백
 ```

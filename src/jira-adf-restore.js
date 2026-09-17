@@ -67,6 +67,15 @@
     return fill(html, adf, options);
   }
 
+  // Unlike a table, an `expand` normally survives the HTML conversion - but only as a
+  // bold title paragraph with its body spilled out after it, so the fold is lost.
+  // Wrap those back into <details> so they match Jira's own collapsed rendering.
+  function foldFlattenedExpands(html, adf) {
+    const fold = adfHtml?.foldFlattenedExpands;
+    if (!fold || !adf) return html;
+    return fold(html, adf);
+  }
+
   // Jira's HTML converter strips `colwidth` from every table it manages to convert, so
   // the preview loses the author's column ratios. Put them back from the raw ADF. Runs
   // last so tables rebuilt by the repairs above are already in place and get counted.
@@ -145,6 +154,7 @@
   return {
     adfRenderOptions,
     restoreAdfMacroPlaceholders,
+    foldFlattenedExpands,
     restoreAdfTableWidths,
     restoreCascadedCodeFences,
     restoreSplitCodeBlocks,

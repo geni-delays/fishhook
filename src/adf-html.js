@@ -417,6 +417,106 @@
     }
   }
 
+  // `renderedFields` only leaves an `<!-- ADF macro -->` comment for the nodes its
+  // converter gives up on. An `expand` usually converts "successfully": the title
+  // comes back as a bold paragraph and the body is spilled out right after it, so
+  // the fold is gone and the whole block sits open on the page. Jira's own issue
+  // view keeps it collapsed, so find those flattened blocks and wrap them back into
+  // the same <details> the placeholder path builds.
+  const EXPAND_TYPES = new Set(['expand', 'nestedExpand']);
+  const BLOCK_START_RE = /<(?:h[1-6]|p|ul|ol|div|table|pre|blockquote)\b[^>]*>/gi;
+
+  // Only the outermost expands: a nested one is already inside the region its
+  // parent is about to swallow, and folding it separately would shift the offsets
+  // the outer wrap is measured in.
+  function collectFlattenedExpands(node, out = []) {
+    if (!node || typeof node !== 'object' || !Array.isArray(node.content)) return out;
+    node.content.forEach((child, index) => {
+      if (child && EXPAND_TYPES.has(child.type)) {
+        out.push({ node: child, next: node.content[index + 1] || null });
+        return;
+      }
+      collectFlattenedExpands(child, out);
+    });
+    return out;
+  }
+
+  function firstTextOf(node) {
+    if (!node || typeof node !== 'object') return '';
+    if (node.type === 'text') return String(node.text || '').trim();
+    if (!Array.isArray(node.content)) return '';
+    for (const child of node.content) {
+      const text = firstTextOf(child);
+      if (text) return text;
+    }
+    return '';
+  }
+
+  // The flattened title paragraph, which doubles as the start of the region.
+  function findTitleAnchor(source, title, from) {
+    const pattern = new RegExp(
+      `<p\\b[^>]*>\\s*<(b|strong)\\b[^>]*>\\s*${escapeRegExp(escapeHtml(title))}\\s*</\\1>\\s*</p>`,
+      'i'
+    );
+    const rest = source.slice(from);
+    const match = rest.match(pattern);
+    if (!match) return null;
+    return { start: from + match.index, end: from + match.index + match[0].length };
+  }
+
+  function escapeRegExp(text) {
+    return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  // Where the spilled body stops: the block that carries the first text of the node
+  // following the expand. Without that landmark the body has no end - anything after
+  // it looks exactly like the body - so the block is left open rather than guessed at.
+  function findRegionEnd(source, nextNode, from) {
+    if (!nextNode) return source.length;
+    const text = firstTextOf(nextNode);
+    if (!text) return -1;
+
+    const candidates = [text.slice(0, 40), text.split(/\s+/)[0]];
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      const at = source.indexOf(escapeHtml(candidate), from);
+      if (at < 0) continue;
+      BLOCK_START_RE.lastIndex = from;
+      let blockStart = -1;
+      let match;
+      while ((match = BLOCK_START_RE.exec(source)) && match.index <= at) {
+        blockStart = match.index;
+      }
+      BLOCK_START_RE.lastIndex = 0;
+      if (blockStart > from) return blockStart;
+    }
+    return -1;
+  }
+
+  function foldFlattenedExpands(html, adf) {
+    let source = String(html || '');
+    if (!source || !adf) return source;
+
+    let cursor = 0;
+    for (const { node, next } of collectFlattenedExpands(adf)) {
+      const title = String(node.attrs?.title || '').trim();
+      // A titleless expand leaves no anchor to search for; leave it unfolded.
+      if (!title) continue;
+
+      const anchor = findTitleAnchor(source, title, cursor);
+      if (!anchor) continue;
+
+      const end = findRegionEnd(source, next, anchor.end);
+      if (end < 0 || end <= anchor.end) continue;
+
+      const body = source.slice(anchor.end, end);
+      const details = `<details><summary>${escapeHtml(title)}</summary>${body}</details>`;
+      source = source.slice(0, anchor.start) + details + source.slice(end);
+      cursor = anchor.start + details.length;
+    }
+    return source;
+  }
+
   function collectNodesByType(node, out = new Map()) {
     if (!node || typeof node !== 'object') return out;
     if (node.type) {
@@ -769,6 +869,7 @@
     hasWikiMarkupDamage,
     renderAdfNodeToHtml: renderNode,
     fillAdfMacroPlaceholders,
+    foldFlattenedExpands,
     repairSplitCodeBlocks,
     repairCascadedCodeFences,
     applyAdfTableWidths,

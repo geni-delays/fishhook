@@ -6,6 +6,7 @@ const assert = require('node:assert');
 const {
   renderAdfNodeToHtml,
   fillAdfMacroPlaceholders,
+  foldFlattenedExpands,
   repairSplitCodeBlocks,
   repairCascadedCodeFences,
   applyAdfTableWidths,
@@ -807,4 +808,67 @@ test('renders expand collapsed by default', () => {
   assert.match(html, /<details><summary>접힌 영역<\/summary>/);
   assert.doesNotMatch(html, /<details open>/);
   assert.match(html, /숨은 본문/);
+});
+
+// GS-13166 shape: renderedFields converted the expand instead of giving up on it,
+// so the title came back as a bold paragraph and the body spilled out after it.
+const FLATTENED_EXPAND_ADF = {
+  type: 'doc',
+  content: [
+    paragraph('개발시 참고 사항'),
+    {
+      type: 'expand',
+      attrs: { title: '더보기' },
+      content: [paragraph('스코어링 기반 위협 분류 기능 frontend 작업')],
+    },
+  ],
+};
+
+const FLATTENED_EXPAND_HTML = [
+  '<p>개발시 참고 사항</p>',
+  '<p><b>더보기</b></p>',
+  '<ul>\n\t<li>스코어링 기반 위협 분류 기능 frontend 작업</li>\n</ul>',
+].join('\n');
+
+test('folds an expand that renderedFields flattened into a bold title', () => {
+  const html = foldFlattenedExpands(FLATTENED_EXPAND_HTML, FLATTENED_EXPAND_ADF);
+  assert.match(html, /<details><summary>더보기<\/summary>/);
+  assert.match(html, /<li>스코어링 기반 위협 분류 기능 frontend 작업<\/li>[\s\S]*<\/details>/);
+  // The bold title paragraph becomes the summary instead of sitting above it.
+  assert.doesNotMatch(html, /<p><b>더보기<\/b><\/p>/);
+  // Content before the expand stays outside the fold.
+  assert.match(html, /<p>개발시 참고 사항<\/p>\s*<details>/);
+});
+
+test('stops the fold at the block following the expand', () => {
+  const adf = {
+    type: 'doc',
+    content: [
+      { type: 'expand', attrs: { title: '더보기' }, content: [paragraph('숨은 본문')] },
+      { type: 'heading', attrs: { level: 4 }, content: [{ type: 'text', text: '다음 섹션' }] },
+      paragraph('뒤에 남는 본문'),
+    ],
+  };
+  const html = foldFlattenedExpands(
+    '<p><b>더보기</b></p>\n<p>숨은 본문</p>\n<h4>다음 섹션</h4>\n<p>뒤에 남는 본문</p>',
+    adf
+  );
+  assert.match(html, /<details><summary>더보기<\/summary>\s*<p>숨은 본문<\/p>\s*<\/details>/);
+  assert.match(html, /<\/details>\s*<h4>다음 섹션<\/h4>/);
+});
+
+test('leaves the document alone when the expand cannot be located', () => {
+  // No title to anchor on.
+  const titleless = {
+    type: 'doc',
+    content: [{ type: 'expand', attrs: {}, content: [paragraph('본문')] }],
+  };
+  assert.strictEqual(foldFlattenedExpands('<p>본문</p>', titleless), '<p>본문</p>');
+
+  // Title present, but the placeholder path already folded this expand.
+  const folded = '<details><summary>더보기</summary><p>스코어링 기반 위협 분류 기능 frontend 작업</p></details>';
+  assert.strictEqual(foldFlattenedExpands(folded, FLATTENED_EXPAND_ADF), folded);
+
+  // Nothing to work with.
+  assert.strictEqual(foldFlattenedExpands('<p>본문</p>', null), '<p>본문</p>');
 });

@@ -26,6 +26,7 @@ src/jira-issue-parse.js  parseIssueDescription
   -> restoreAdfMacroPlaceholders (ADF -> HTML 로 표 복원)
   -> restoreCascadedCodeFences / restoreSplitCodeBlocks
   -> replaceWikiMangledHtml      (위키 마크업이 새어나오면 문서 전체를 ADF에서 재렌더)
+  -> foldFlattenedExpands        (납작해진 expand를 <details>로 다시 접음)
   -> restoreAdfTableWidths       (모든 표에 ADF 열 폭을 <colgroup>으로 복원)
   -> content/description-renderer.js
 ```
@@ -40,6 +41,7 @@ src/jira-issue-parse.js  parseIssueDescription
 |--------|------|
 | `renderAdfNodeToHtml(node, options)` | ADF 노드 1개 → HTML 문자열 |
 | `fillAdfMacroPlaceholders(html, adf, options)` | HTML의 `ADF macro` 주석을 타입이 같은 ADF 노드로 치환 |
+| `foldFlattenedExpands(html, adf)` | 자리표시자 없이 납작해진 `expand`를 `<details>`로 다시 감쌈 ([아래](#납작해진-expand-다시-접기)) |
 | `applyAdfTableWidths(html, adf)` | HTML의 모든 `<table>`에 ADF 열 폭을 `<colgroup>`으로 주입 |
 | `normalizeColorMarks(html)` | Jira 색상 마크를 인라인 `color` / `background-color`로 번역 ([아래](#텍스트-색상-마크-복원)) |
 | `hasWikiMarkupDamage(html, adf)` | 렌더 결과에 위키 마크업이 새어나왔는지 판정 ([아래](#위키-마크업으로-뭉개진-본문)) |
@@ -237,6 +239,36 @@ Cloud Jira 본문의 heading은 위쪽 여백을 `margin-top: var(--ds-space-250
 - `restoreCascadedCodeFences` / `restoreSplitCodeBlocks` **뒤에** 돌린다. 그 복구들이
   먼저 성공하면 잔재가 사라져 오탐이 줄고, 실패하면 여기서 문서 전체가 복구된다.
 
+## 납작해진 expand 다시 접기
+
+`expand`(펼치기) 블록은 표와 달리 **자리표시자를 남기지 않는다.** Jira의 변환기가
+"성공적으로" 변환하는데, 그 결과가 접힘 없는 납작한 형태다 — 제목은 굵은 문단 하나가
+되고 본문은 그 뒤에 그대로 쏟아진다.
+
+```html
+<p>개발시 참고 사항</p>
+<p><b>더보기</b></p>          <!-- expand 제목 -->
+<ul>…</ul>                     <!-- expand 본문이 그냥 이어짐 -->
+```
+
+Jira 자체 이슈 화면은 ADF를 직접 그려 `expand-container-…`로 접어 보여주므로, 확장만
+펼쳐진 채로 보이는 차이가 생긴다. `foldFlattenedExpands`가 이 구간을 찾아 자리표시자
+경로와 같은 `<details>`로 다시 감싼다.
+
+- **시작점** — ADF `expand.attrs.title`을 이스케이프해 `<p><b>제목</b></p>`(`<strong>` 허용)을 찾는다.
+- **끝점** — ADF에서 expand **다음 형제 노드**의 첫 텍스트를 HTML에서 찾고, 그 앞의 블록
+  시작 태그까지를 본문으로 본다. 다음 형제가 없으면 문서 끝이다.
+- 문서 순서대로 앞에서부터 스캔하므로 제목이 같은 expand가 여러 개여도 순서가 맞는다.
+- 중첩된 `nestedExpand`는 바깥 expand가 이미 삼킬 구간 안에 있으므로 **바깥 것만** 처리한다.
+
+찾지 못하면 **아무것도 하지 않는다.** 추측으로 감싸면 남의 본문을 접어버리기 때문이다.
+못 찾는 경우는 셋이다.
+
+- `title`이 비어 있다 → 앵커로 삼을 문자열이 없다 (펼쳐진 채로 둔다)
+- 다음 형제 노드의 첫 텍스트를 HTML에서 못 찾는다 → 끝점을 특정할 수 없다
+- 자리표시자 경로나 `replaceWikiMangledHtml`가 이미 `<details>`로 만들어 뒀다 → 앵커가
+  애초에 없으므로 자연히 건너뛴다 (그래서 재렌더 **뒤에** 돌린다)
+
 ### 재렌더의 대가
 
 `renderAdfNodeToHtml`은 Jira의 HTML 변환기와 완전히 같지 않다. 손상된 문서에 한해
@@ -307,4 +339,8 @@ Markdown 복사(`buildDescriptionMarkdown`)도 같은 맵을 받는다 — 없�
 - [ ] 코드블록 안에 `----` / `||a||b||` / `h4.` 를 **일부러 써 넣은** 이슈 → 재렌더가 발동하지 않음
 - [ ] Server/DC(위키 마크업) 이슈 → 기존과 동일 (판정 자체가 돌지 않음)
 - [ ] 재렌더된 문서의 `expand`(펼치기) 블록 → **접힌 상태**로 나오고 제목 클릭 시 펼쳐짐
+- [ ] 자리표시자 없이 `<p><b>제목</b></p>`로 납작해져 오는 `expand`(예: GS-13166 "더보기")
+      → 제목 바로 접힌 채 나오고, 제목 뒤 본문이 전부 그 안에 들어감
+- [ ] 그 이슈에서 expand **뒤에 오는 문단·heading** → 접힌 영역 밖에 그대로 남음
+- [ ] 제목 없는 `expand` → 지금처럼 펼쳐진 채로 나오고 본문이 사라지지 않음
 - [ ] 그 `expand` 블록 → 테두리 있는 제목 바로 보이고, 펼치면 셰브런이 90도 돌아가며 본문이 안쪽 여백을 가짐
