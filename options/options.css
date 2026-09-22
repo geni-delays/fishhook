@@ -228,12 +228,16 @@ input:not([type='checkbox']).is-invalid:focus {
 
 /* The flask marks the card as opt-in territory; the dashed border keeps it from
    reading as one more settled setting. */
-.experimental-card {
+/* Dashed, like the experimental card itself: the font size card only appears
+   while that flag is on, and it reads as part of the same opt-in area. */
+.experimental-card,
+.font-size-card {
   border-style: dashed;
   border-color: var(--fh-border-strong);
 }
 
-.experimental-card h2 {
+.experimental-card h2,
+.font-size-card h2 {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -309,6 +313,34 @@ input:not([type='checkbox']).is-invalid:focus {
   line-height: 1.45;
   font-size: 14px;
   color: var(--fh-text);
+}
+
+.font-size-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.font-size-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Narrow on purpose: the value is two digits, and a full-width field would read
+   like the URL inputs above, which are saved by the button rather than on edit. */
+.font-size-control input[type='number'] {
+  width: 96px;
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--fh-primary);
+}
+
+.font-size-unit {
+  flex: 0 0 auto;
+  font-size: 14px;
+  color: var(--fh-muted);
 }
 
 .primary-button {

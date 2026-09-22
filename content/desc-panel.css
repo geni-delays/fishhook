@@ -193,7 +193,9 @@ body.fishhook-desc-panel--resizing {
   flex: 1;
   overflow: auto;
   padding: 12px 14px;
-  font-size: 13px;
+  /* 옵션의 글씨 크기 설정. 변수가 없으면(= 한 번도 저장한 적이 없으면) 원래
+     크기 그대로다. heading과 코드 블록은 이 값에 대한 em 배수로 따라 커진다. */
+  font-size: var(--fishhook-content-font-size, 13px);
   line-height: 1.45;
   color: #333;
   background: #fafbfc;

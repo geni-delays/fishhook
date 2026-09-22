@@ -224,9 +224,14 @@ a.fishhook-version-tag--ts:hover {
   background: #c0b6f2;
 }
 
+/* 본문 기본 크기. 옵션의 글씨 크기 설정이 `<html>`에 이 변수를 얹고, heading과
+   코드 블록은 전부 여기에 대한 em 배수라 한 값만 바꾸면 비율대로 따라 커진다.
+   Objectives 주입부도 호스트 글씨를 물려받는 대신 같은 기준을 쓴다 — heading이
+   절대 px이던 시절에도 그 크기는 13px 본문을 전제로 잡혀 있었다. */
 .fishhook-objectives-inject.markup {
   display: block !important;
   visibility: visible !important;
+  font-size: var(--fishhook-content-font-size, 13px) !important;
 }
 
 .fishhook-objectives-loading {
@@ -495,7 +500,7 @@ a.fishhook-version-tag--ts:hover {
   margin: 0 !important;
   padding: 8px 10px !important;
   font-family: monospace, ui-monospace, Consolas, 'Courier New', monospace !important;
-  font-size: 12px !important;
+  font-size: 0.92em !important;
   line-height: 1.45 !important;
   white-space: pre-wrap !important;
   word-wrap: break-word !important;
@@ -636,8 +641,9 @@ a.fishhook-version-tag--ts:hover {
 .fishhook-objectives-body--adf h6 {
   display: block !important;
   /* Cloud Jira는 heading 위 여백을 --ds-space-250(1.25rem = 20px)으로 준다.
-     레벨별 값은 확인되지 않아 h1~h6 일괄 동일하게 맞춘다. */
-  margin: 1.25rem 0 0.5em !important;
+     레벨별 값은 확인되지 않아 h1~h6 일괄 동일하게 맞춘다. rem이 아니라 본문
+     기준 em(13px 기준 20px)이라 글씨 크기를 키우면 여백도 같이 벌어진다. */
+  margin: 1.54em 0 0.5em !important;
   font-weight: 700 !important;
   line-height: 1.35 !important;
   color: #172b4d !important;
@@ -658,32 +664,32 @@ a.fishhook-version-tag--ts:hover {
 
 .fishhook-objectives-inject.markup h1,
 .fishhook-objectives-body--adf h1 {
-  font-size: 20px !important;
+  font-size: 1.54em !important;
 }
 
 .fishhook-objectives-inject.markup h2,
 .fishhook-objectives-body--adf h2 {
-  font-size: 18px !important;
+  font-size: 1.38em !important;
 }
 
 .fishhook-objectives-inject.markup h3,
 .fishhook-objectives-body--adf h3 {
-  font-size: 16px !important;
+  font-size: 1.23em !important;
 }
 
 .fishhook-objectives-inject.markup h4,
 .fishhook-objectives-body--adf h4 {
-  font-size: 14px !important;
+  font-size: 1.08em !important;
 }
 
 .fishhook-objectives-inject.markup h5,
 .fishhook-objectives-body--adf h5 {
-  font-size: 13px !important;
+  font-size: 1em !important;
 }
 
 .fishhook-objectives-inject.markup h6,
 .fishhook-objectives-body--adf h6 {
-  font-size: 12px !important;
+  font-size: 0.92em !important;
   color: #5e6c84 !important;
 }
 

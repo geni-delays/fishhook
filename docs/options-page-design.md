@@ -43,6 +43,7 @@ fishhook toolbar button
 - Jira 경로 입력 창
 - Fisheye 경로 입력 창
 - TS JIRA 경로 입력 창 (선택)
+- Jira 내용 글씨 크기 입력 (별도 카드, 실험적 기능이 켜졌을 때만 보임)
 - 실험적 기능 토글 + 실험 목록 (별도 카드, 기본 꺼짐)
 - Description 미리보기 FAB 표시 토글 (별도 카드)
 - 언어 선택 (별도 카드)
@@ -249,6 +250,59 @@ fishhook.linkIssueKeys
 
 동작 규칙은 [issue-key-linking.md](./issue-key-linking.md) 참고.
 
+### 글씨 크기 (🧪 실험적 기능)
+
+역할:
+
+- Fisheye에 주입한 Jira 내용과 Description 미리보기 패널 본문의 **기본 글씨 크기**를
+  정한다.
+- **`fishhook.experimentalFeatures`에 묶여 있다.** 플래그가 꺼져 있으면 카드가 보이지
+  않고, 저장된 크기도 적용하지 않는다 — 이 기능이 없던 때의 크기로 떨어진다.
+- 기본값은 **13px**이다. 패널 본문이 원래 쓰던 크기라, 한 번도 만지지 않은 사용자는
+  예전과 똑같이 보인다.
+- 범위는 **12px ~ 20px**, 1px 단위다. 12px 아래로는 코드 블록 줄번호 여백이
+  읽히지 않고, 20px 위로는 제목 한 줄이 패널 기본 폭(480px)을 넘는다.
+
+저장 키:
+
+```text
+fishhook.contentFontSize
+```
+
+컨트롤은 **숫자 입력(up/down 스피너)**이다. 슬라이더는 두 자리 숫자를 정확히
+맞추기 불편해서 쓰지 않는다.
+
+- **저장은 400ms 멈춘 뒤 한 번만** 한다. 스피너를 누르고 있으면 반복 입력이
+  들어와 매번 저장하면 sync storage 쓰기와 토스트가 그만큼 쌓인다.
+- 타이핑 도중(`input`)에는 **범위 안의 정수일 때만** 저장한다. `16`을 치는 중의
+  `1`을 12로 잘라 저장하면 두 번째 자리를 치기도 전에 토스트가 뜬다.
+- 입력을 마칠 때(`change` — blur 또는 Enter) 범위를 벗어난 값을 입력창에 되돌려
+  적는다. 타이핑 중에 고쳐 쓰면 사용자와 싸우게 된다.
+
+저장이 끝나면 토스트로 `{size}px`를 알린다. 열려 있는 Fisheye 탭은
+`chrome.storage.onChanged`로 즉시 반영한다 — 크기 키와 실험 플래그 **둘 다** 감시한다.
+
+**제목은 같은 비율로 커진다.** h1~h6는 절대 px이 아니라 본문 기준 `em` 배수다.
+
+| 태그 | 배수 | 13px에서 |
+|------|------|----------|
+| h1 | 1.54em | 20px |
+| h2 | 1.38em | 18px |
+| h3 | 1.23em | 16px |
+| h4 | 1.08em | 14px |
+| h5 | 1em | 13px |
+| h6 | 0.92em | 12px |
+
+코드 블록(`0.92em`), 줄번호 여백, 제목 위 여백(`1.54em`)도 같은 기준을 따른다.
+**heading에 px을 다시 넣으면 본문만 커지고 제목은 그대로 남는다** — 새 규칙을
+넣을 때는 em으로 적는다.
+
+크기는 `src/font-size.js`가 `<html>`의 `--fishhook-content-font-size` 변수로 얹고,
+CSS는 그 변수만 읽는다. 저장값 검증(`normalize`)도 같은 모듈에 있어서, 다른 빌드에서
+동기화된 이상한 값이 와도 12~20px로 잘린다. 플래그를 끄면 `apply`가 아니라
+`clear`를 불러 **변수를 지운다** — 기본값 13px을 써넣는 게 아니라 CSS 폴백으로
+돌려놓는 것이다.
+
 ### 실험적 기능 (🧪)
 
 역할:
@@ -270,6 +324,7 @@ fishhook.experimentalFeatures
 | 기능 | 들어간 버전 · 날짜 |
 |------|-------------------|
 | Jira 로그인 안내 토스트의 로그인 링크와 복귀 시 자동 재시도 | v0.14.0 · 2026-09-01 |
+| Jira 내용의 기본 글씨 크기 조절 | v0.19.0 · 2026-09-22 |
 
 **기능을 실험에서 졸업시키거나 뺄 때 이 목록과 `options.html`의 `<ul>`을 같이
 고친다.** 목록이 비면 무엇이 실험 중인지 알 수 없어 토글이 의미를 잃는다.
@@ -374,6 +429,10 @@ Description preview card
   Description 미리보기 버튼
     [ checkbox ] Fisheye 우하단에 Description 미리보기 버튼(📖) 표시
 
+Font size card (실험적 기능이 켜졌을 때만)
+  🧪 글씨 크기
+    [ 13 ] px
+
 Language card
   언어
     [ select ]
@@ -429,11 +488,13 @@ options.jiraUrl.{label,placeholder,invalid}
 options.fisheyeUrl.{label,placeholder,invalid}
 options.tsJiraUrl.{label,placeholder,hint,invalid}
 options.descPanelFab.{label,enable}
+options.contentFontSize.{label,hint}
 options.language.{label,auto,en,ko}
 
 toast.saved, toast.languageChanged, toast.loadFailed, toast.saveFailed
 toast.invalidJiraUrl, toast.invalidFisheyeUrl
 toast.descPanelFab{Enabled,Disabled}
+toast.contentFontSizeSaved
 ```
 
 ## 구현 파일
@@ -445,6 +506,7 @@ options/options.css
 popup/popup.html       # 툴바 팝업 (미리보기 열기 / 이슈 내용 Markdown 복사 / 환경설정 열기)
 popup/popup.js
 popup/popup.css
+src/font-size.js       # 글씨 크기 기본값·범위·정규화, CSS 변수 적용
 src/i18n/i18n.js       # 언어 결정 + 메시지
 ```
 
@@ -466,6 +528,7 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - 저장 성공 시 토스트가 표시된다.
 - 새로고침 후 저장된 값이 다시 표시된다.
 - 미리보기 FAB 토글이 즉시 저장되고 토스트가 표시된다.
+- 실험적 기능을 켜면 글씨 크기 카드가 나타나고, 숫자를 바꾸면 저장 토스트가 뜬다.
 - 사용자 노출 문구가 코드에 하드코딩되지 않고 i18n 키로 표시된다.
 
 ## 수동 검증 체크리스트
@@ -485,6 +548,18 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - [ ] 자동 렌더링 토글 켬 → 열려 있는 Fisheye 리뷰 탭에서 바로 Jira 내용 주입
 - [ ] 미리보기 FAB 토글 켬 → Fisheye 우하단에 📖 버튼 표시
 - [ ] FAB 꺼진 상태에서도 툴바 팝업으로 미리보기 열림
+- [ ] 실험적 기능이 꺼져 있으면 글씨 크기 카드가 보이지 않는다
+- [ ] 실험적 기능을 켜면 카드가 바로 나타나고, 끄면 바로 사라진다
+- [ ] 글씨 크기 기본값 13px (저장값 없음) → 예전과 같은 크기로 보인다
+- [ ] up/down 스피너를 눌러 크기를 바꾸면 저장 토스트가 뜬다 (누르고 있어도 한 번만)
+- [ ] 입력창에 `99`를 치고 Enter → `20`으로 되돌아온다. `5` → `12`
+- [ ] `16`을 한 자씩 칠 때 `1`에서 토스트가 뜨지 않는다
+- [ ] 열려 있는 Fisheye 탭의 Objectives 내용과 미리보기 패널이 새로고침 없이 커진다
+- [ ] 크기를 키워도 h1 > h2 > ... > h6 순서가 유지되고 본문보다 크다
+- [ ] 코드 블록 글씨와 줄번호 여백도 같이 커진다
+- [ ] 크기를 키운 뒤 실험적 기능을 끄면 열려 있는 탭이 즉시 원래 크기로 돌아온다
+- [ ] 다시 켜면 껐을 때의 크기가 그대로 살아난다 (값은 지워지지 않는다)
+- [ ] 새로고침 후 입력값과 실제 글씨 크기가 유지된다
 - [ ] 실험적 기능 토글 기본값 꺼짐 (설치 직후 / 저장값 없음)
 - [ ] 토글 시 토스트 표시 + 새로고침해도 값 유지
 - [ ] 토글 아래에 실험 목록이 보이고, 각 줄 오른쪽에 `v0.14.0 · 2026-09-01`이 있다

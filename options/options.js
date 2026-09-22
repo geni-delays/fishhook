@@ -9,8 +9,10 @@ const STORAGE_KEYS = {
   showDescriptionPanelFab: 'fishhook.showDescriptionPanelFab',
   linkIssueKeys: 'fishhook.linkIssueKeys',
   experimentalFeatures: 'fishhook.experimentalFeatures',
+  contentFontSize: window.FishHookFontSize.STORAGE_KEY,
 };
 
+const fontSize = window.FishHookFontSize;
 const i18n = window.FishHookI18n;
 const form = document.getElementById('settings-form');
 const languageSelect = document.getElementById('language');
@@ -25,10 +27,21 @@ const autoLoadObjectives = document.getElementById('auto-load-objectives');
 const showDescPanelFab = document.getElementById('show-desc-panel-fab');
 const linkIssueKeys = document.getElementById('link-issue-keys');
 const experimentalFeatures = document.getElementById('experimental-features');
+const fontSizeCard = document.querySelector('.font-size-card');
+const contentFontSize = document.getElementById('content-font-size');
 const toastRoot = document.getElementById('toast-root');
 
 let toastTimer = null;
+let fontSizeSaveTimer = null;
 let activeLanguage = i18n.AUTO_LANGUAGE;
+
+// The range bounds live in the module, not in the markup, so the slider can
+// never offer a size that `normalize` would clamp away. The default shows
+// straight away instead of an empty output while storage is still loading.
+contentFontSize.min = String(fontSize.MIN_PX);
+contentFontSize.max = String(fontSize.MAX_PX);
+setFontSizeValue(fontSize.DEFAULT_PX);
+syncFontSizeCardVisibility();
 
 function t(key) {
   return i18n.t(activeLanguage, key);
@@ -108,6 +121,33 @@ function clearFieldError(input, errorEl) {
   errorEl.textContent = '';
 }
 
+// The card only exists while the experimental flag is on. Hiding it rather than
+// disabling the slider keeps the experiment list the single place that says what
+// the flag currently covers.
+function syncFontSizeCardVisibility() {
+  fontSizeCard.hidden = !experimentalFeatures.checked;
+}
+
+function setFontSizeValue(raw) {
+  const px = fontSize.normalize(raw);
+  contentFontSize.value = String(px);
+  return px;
+}
+
+// Holding a spinner button repeats, and each repeat is one more sync storage
+// write (and one more toast). The save waits for the value to settle instead.
+function scheduleFontSizeSave(px) {
+  window.clearTimeout(fontSizeSaveTimer);
+  fontSizeSaveTimer = window.setTimeout(async () => {
+    try {
+      await chrome.storage.sync.set({ [STORAGE_KEYS.contentFontSize]: px });
+      showToast(t('toast.contentFontSizeSaved').replace('{size}', String(px)), 'success');
+    } catch (_) {
+      showToast(t('toast.saveFailed'), 'error');
+    }
+  }, 400);
+}
+
 function showToast(message, kind = 'success') {
   window.clearTimeout(toastTimer);
   toastRoot.innerHTML = '';
@@ -158,6 +198,8 @@ async function loadSettings() {
     linkIssueKeys.checked = data[STORAGE_KEYS.linkIssueKeys] !== false;
     // Default off: an absent value must not read as enabled.
     experimentalFeatures.checked = data[STORAGE_KEYS.experimentalFeatures] === true;
+    setFontSizeValue(data[STORAGE_KEYS.contentFontSize]);
+    syncFontSizeCardVisibility();
     clearFieldError(jiraInput, jiraError);
     clearFieldError(fisheyeInput, fisheyeError);
     clearFieldError(tsJiraInput, tsJiraError);
@@ -207,6 +249,7 @@ async function saveSettings(event) {
       [STORAGE_KEYS.showDescriptionPanelFab]: showDescPanelFab.checked,
       [STORAGE_KEYS.linkIssueKeys]: linkIssueKeys.checked,
       [STORAGE_KEYS.experimentalFeatures]: experimentalFeatures.checked,
+      [STORAGE_KEYS.contentFontSize]: fontSize.normalize(contentFontSize.value),
     });
     jiraInput.value = jiraUrl;
     fisheyeInput.value = fisheyeUrl;
@@ -271,6 +314,7 @@ linkIssueKeys.addEventListener('change', async () => {
 });
 experimentalFeatures.addEventListener('change', async () => {
   const enabled = experimentalFeatures.checked;
+  syncFontSizeCardVisibility();
   try {
     await chrome.storage.sync.set({
       [STORAGE_KEYS.experimentalFeatures]: enabled,
@@ -281,8 +325,26 @@ experimentalFeatures.addEventListener('change', async () => {
     );
   } catch (_) {
     experimentalFeatures.checked = !enabled;
+    syncFontSizeCardVisibility();
     showToast(t('toast.saveFailed'), 'error');
   }
+});
+// `input` covers the spinner buttons and the arrow keys, which only ever produce
+// whole numbers inside the range. Typing goes through here too, and a half-typed
+// value is ignored rather than clamped: the `1` of `16` would otherwise save as
+// 12px and raise a toast before the second digit arrives.
+contentFontSize.addEventListener('input', () => {
+  const raw = contentFontSize.value.trim();
+  const px = Number(raw);
+  if (!/^\d+$/.test(raw)) return;
+  if (px !== fontSize.normalize(px)) return;
+  scheduleFontSizeSave(px);
+});
+// `change` is the end of a typed edit (blur or Enter). That is the point where a
+// half-typed or out-of-range number can be clamped back into the field without
+// fighting the user.
+contentFontSize.addEventListener('change', () => {
+  scheduleFontSizeSave(setFontSizeValue(contentFontSize.value));
 });
 languageSelect.addEventListener('change', async () => {
   applyLanguage(languageSelect.value);

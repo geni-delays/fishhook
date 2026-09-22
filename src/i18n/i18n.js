@@ -60,6 +60,9 @@
         'Show Jira content in Objectives automatically, without clicking the button',
       'options.descPanelFab.label': 'Description preview button',
       'options.descPanelFab.enable': 'Show Description preview button (📖) at the bottom-right of Fisheye',
+      'options.contentFontSize.label': 'Font size',
+      'options.contentFontSize.hint':
+        'Base font size for Jira content. Headings (h1-h6) scale with it.',
       'options.linkIssueKeys.label': 'Issue key links',
       'options.linkIssueKeys.enable':
         'Link GS-12345 style issue keys on Fisheye pages to Jira',
@@ -68,6 +71,8 @@
       'options.experimental.listLabel': 'Currently experimental',
       'options.experimental.items.loginLink':
         'Login link on the Jira login toast, and the automatic retry when you come back',
+      'options.experimental.items.contentFontSize':
+        'Adjusting the base font size of Jira content',
       'toast.experimentalEnabled': 'Experimental features are on.',
       'toast.experimentalDisabled': 'Experimental features are off.',
       'toast.saved': 'Saved.',
@@ -82,6 +87,7 @@
       'toast.autoLoadObjectivesDisabled': 'Jira content no longer loads automatically.',
       'toast.linkIssueKeysEnabled': 'Issue keys on Fisheye pages now link to Jira.',
       'toast.linkIssueKeysDisabled': 'Issue keys on Fisheye pages are no longer linked.',
+      'toast.contentFontSizeSaved': 'Jira content now renders at {size}px.',
       'toast.descPanelFabEnabled': 'The Description preview button is now shown.',
       'toast.descPanelFabDisabled': 'The Description preview button is now hidden.',
       'toast.close': 'Close',
@@ -166,6 +172,9 @@
         '버튼을 누르지 않아도 Objectives에 Jira 내용을 자동으로 표시',
       'options.descPanelFab.label': 'Description 미리보기 버튼',
       'options.descPanelFab.enable': 'Fisheye 우하단에 Description 미리보기 버튼(📖) 표시',
+      'options.contentFontSize.label': '글씨 크기',
+      'options.contentFontSize.hint':
+        'Jira 내용의 기본 글씨 크기입니다. 제목(h1~h6)도 같은 비율로 커집니다.',
       'options.linkIssueKeys.label': '이슈 키 링크',
       'options.linkIssueKeys.enable': 'Fisheye 화면의 GS-12345 형태 이슈 키에 Jira 링크를 겁니다',
       'options.experimental.label': '실험적 기능',
@@ -173,6 +182,7 @@
       'options.experimental.listLabel': '현재 실험 중인 기능',
       'options.experimental.items.loginLink':
         'Jira 로그인 안내 토스트의 로그인 링크와 복귀 시 자동 재시도',
+      'options.experimental.items.contentFontSize': 'Jira 내용의 기본 글씨 크기 조절',
       'toast.experimentalEnabled': '실험적 기능을 켰습니다.',
       'toast.experimentalDisabled': '실험적 기능을 껐습니다.',
       'toast.saved': '저장했습니다.',
@@ -186,6 +196,7 @@
       'toast.autoLoadObjectivesDisabled': 'Jira 내용을 자동으로 불러오지 않습니다.',
       'toast.linkIssueKeysEnabled': 'Fisheye 화면의 이슈 키에 Jira 링크를 겁니다.',
       'toast.linkIssueKeysDisabled': 'Fisheye 화면의 이슈 키에 링크를 걸지 않습니다.',
+      'toast.contentFontSizeSaved': 'Jira 내용을 {size}px로 표시합니다.',
       'toast.descPanelFabEnabled': 'Description 미리보기 버튼을 표시합니다.',
       'toast.descPanelFabDisabled': 'Description 미리보기 버튼을 숨깁니다.',
       'toast.close': '닫기',

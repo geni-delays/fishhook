@@ -32,6 +32,7 @@ Fisheye 리뷰 페이지 (/cru/...)
   content/issue-meta.js            -> 이슈 타입/상태/Fix·Affects versions/TS 이슈 줄 (배너·패널 공용)
   content/toast-action.js          -> 로그인 안내 토스트의 링크 노출 여부·주소 결정 (DOM 접근 없음)
   content/issue-link.js            -> Fisheye 화면의 GS-XXXXX 이슈 키에 Jira 링크 (리뷰 페이지 밖에서도 동작)
+  src/font-size.js                 -> 본문 글씨 크기 설정값을 <html>의 CSS 변수로 (옵션 페이지와 공용, 🧪 실험적 기능)
     -> Objectives 영역 주입 또는 우측 하단 패널 렌더
 ```
 
@@ -168,6 +169,33 @@ code panel로 바꾼 뒤 `addCodeLineNumbers`가 `pre` 안의 각 줄을
   `src/i18n/i18n.js`는 옵션·팝업 전용이라 여기엔 관여하지 않는다.
 
 상세: [adf-table-fallback.md](./adf-table-fallback.md), [jira-media-handling.md](./jira-media-handling.md)
+
+## 렌더된 본문의 글씨 크기
+
+본문 크기는 CSS에 박힌 px이 아니라 `<html>`의 `--fishhook-content-font-size`
+변수 하나에서 온다. heading·코드 블록·줄번호 여백은 전부 그 값에 대한 `em` 배수라,
+변수 하나를 바꾸면 Objectives 주입부와 미리보기 패널이 같은 비율로 따라간다.
+
+```text
+options/options.js  --(fishhook.contentFontSize)-->  chrome.storage.sync
+                    --(fishhook.experimentalFeatures)-/  |
+                                                         | onChanged (두 키 모두)
+src/font-size.js  normalize(12~20px, 기본 13px)           |
+                  apply(document, px)   <----------------+  플래그 켜짐
+                     -> <html style="--fishhook-content-font-size: 16px">
+                  clear(document)       <----------------+  플래그 꺼짐
+                     -> 변수 제거, CSS 폴백(13px)으로 복귀
+```
+
+변수를 얹는 쪽은 `content/fisheye-content.js`의 `initContentFontSize()` 하나다.
+Fisheye 페이지 여부를 가리지 않는다 — 변수는 확장 프로그램 CSS만 읽으므로 다른
+사이트에 얹혀도 아무 일도 하지 않고, 대신 패널이 열리기 전에 이미 크기가 잡힌다.
+
+**실험 플래그는 그 함수가 직접 읽는다.** 모듈 전역 `experimentalEnabled`는
+`initObjectivesButtonFeature()`가 비동기로 채우므로, 먼저 끝나는 쪽이 정해져 있지
+않아 첫 페인트에서 경합이 된다. 값 검증은 `src/font-size.js`에만 있다(`normalize`).
+설정 UI와 범위는 [options-page-design.md](./options-page-design.md)의
+`글씨 크기` 절 참고.
 
 ## 권한
 

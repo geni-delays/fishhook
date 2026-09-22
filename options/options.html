@@ -153,7 +153,44 @@
             </span>
             <span class="experimental-item-meta">v0.14.0 · 2026-09-01</span>
           </li>
+          <li>
+            <span
+              class="experimental-item-name"
+              data-i18n="options.experimental.items.contentFontSize"
+            >
+              Jira 내용의 기본 글씨 크기 조절
+            </span>
+            <span class="experimental-item-meta">v0.19.0 · 2026-09-22</span>
+          </li>
         </ul>
+      </section>
+
+      <section class="settings-card font-size-card" aria-labelledby="content-font-size-title">
+        <div class="card-heading">
+          <h2 id="content-font-size-title">
+            <span class="experimental-icon" aria-hidden="true">🧪</span>
+            <span data-i18n="options.contentFontSize.label">글씨 크기</span>
+          </h2>
+        </div>
+
+        <label class="font-size-row" for="content-font-size">
+          <span class="field-label" data-i18n="options.contentFontSize.hint">
+            Jira 내용의 기본 글씨 크기입니다. 제목(h1~h6)도 같은 비율로 커집니다.
+          </span>
+          <span class="font-size-control">
+            <input
+              id="content-font-size"
+              name="contentFontSize"
+              type="number"
+              inputmode="numeric"
+              min="12"
+              max="20"
+              step="1"
+              aria-describedby="content-font-size-unit"
+            />
+            <span id="content-font-size-unit" class="font-size-unit">px</span>
+          </span>
+        </label>
       </section>
 
       <section class="settings-card language-card" aria-labelledby="language-title">
@@ -174,6 +211,7 @@
 
     <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
 
+    <script src="../src/font-size.js"></script>
     <script src="../src/i18n/i18n.js"></script>
     <script src="options.js"></script>
   </body>

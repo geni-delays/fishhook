@@ -26,6 +26,7 @@
   const DESC_FAB_CLASS = 'fishhook-desc-fab';
   const DESC_FAB_ICON = '📖';
   const LANGUAGE_STORAGE_KEY = 'fishhook.language';
+  const FONT_SIZE = window.FishHookFontSize;
   const LOG = '[fishhook][fisheye]';
   let activeLanguage = 'en';
   let descPanelFabEnabled = false;
@@ -1323,6 +1324,53 @@
     });
   }
 
+  // The rendered-content font size, behind the experimental flag. Unlike the
+  // other settings this one has no page eligibility check: the variable lands on
+  // `<html>` and only the extension's own CSS reads it, so putting it on every
+  // page costs nothing and means the Description panel is already sized before
+  // it opens.
+  //
+  // The flag is read here rather than from `experimentalEnabled`, which
+  // `initObjectivesButtonFeature` fills in concurrently - reading it would be a
+  // race on the first paint.
+  function syncContentFontSize(enabled, raw) {
+    if (enabled) FONT_SIZE.apply(document, raw);
+    // Off means the size this feature never touched, not the default written
+    // out: `clear` takes the variable away and the CSS fallback takes over.
+    else FONT_SIZE.clear(document);
+  }
+
+  async function initContentFontSize() {
+    if (!FONT_SIZE) return;
+    let enabled = false;
+    let storedSize;
+    try {
+      const data = await chrome.storage.sync.get([
+        FONT_SIZE.STORAGE_KEY,
+        EXPERIMENTAL_FEATURES_KEY,
+      ]);
+      enabled = data[EXPERIMENTAL_FEATURES_KEY] === true;
+      storedSize = data[FONT_SIZE.STORAGE_KEY];
+    } catch (error) {
+      console.warn(LOG, 'Failed to read content font size setting.', error);
+    }
+    syncContentFontSize(enabled, storedSize);
+
+    if (!isExtensionContextValid()) return;
+
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'sync') return;
+      if (!changes[FONT_SIZE.STORAGE_KEY] && !changes[EXPERIMENTAL_FEATURES_KEY]) return;
+      if (changes[EXPERIMENTAL_FEATURES_KEY]) {
+        enabled = changes[EXPERIMENTAL_FEATURES_KEY].newValue === true;
+      }
+      if (changes[FONT_SIZE.STORAGE_KEY]) {
+        storedSize = changes[FONT_SIZE.STORAGE_KEY].newValue;
+      }
+      syncContentFontSize(enabled, storedSize);
+    });
+  }
+
   async function initIssueLinkFeature() {
     await refreshActiveLanguage();
     const fisheyeBaseUrl = await getConfiguredFisheyeBaseUrl();
@@ -1359,5 +1407,9 @@
 
   initIssueLinkFeature().catch((error) => {
     console.warn(LOG, 'Failed to initialize Jira issue key links.', error);
+  });
+
+  initContentFontSize().catch((error) => {
+    console.warn(LOG, 'Failed to initialize the content font size.', error);
   });
 })();

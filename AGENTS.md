@@ -71,6 +71,7 @@ node --test
 
 | 파일 | 전역 | 의존 |
 |------|------|------|
+| `src/font-size.js` | `FishHookFontSize` | 없음 (background 아닌 content script·옵션 페이지가 쓴다) |
 | `src/jira-html.js` | `FishHookJiraHtml` | 없음 |
 | `src/jira-media.js` | `FishHookJiraMedia` | jira-html |
 | `src/jira-adf-restore.js` | `FishHookJiraAdfRestore` | jira-media, adf-html, adf-markdown |
