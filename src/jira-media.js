@@ -64,9 +64,19 @@
       .trim();
   }
 
-  // Exact filename first, then names compared with the UUID suffix stripped — but
-  // only when exactly one candidate remains: guessing between duplicates would
-  // show the wrong screenshot.
+  // Jira stores the upload under a filesystem-safe name (`추가:수정.png` becomes
+  // `추가_수정.png`) while the ADF media node keeps the original in `alt`. Neither
+  // name is wrong, so compare them with every unsafe character folded to `_`.
+  const UNSAFE_FILENAME_CHARS_RE = /[\\/:*?"<>|]/g;
+
+  function sanitizeAttachmentName(name) {
+    return normalizeAttachmentName(name).replace(UNSAFE_FILENAME_CHARS_RE, '_');
+  }
+
+  // Exact filename first, then names compared with the UUID suffix stripped, then
+  // with unsafe characters folded — but the relaxed passes only count when exactly
+  // one candidate remains: guessing between duplicates would show the wrong
+  // screenshot.
   function findAttachmentByFilename(name, attachments) {
     const list = Array.isArray(attachments) ? attachments : [];
     const raw = String(name || '').trim();
@@ -78,7 +88,13 @@
     const wanted = normalizeAttachmentName(raw);
     if (!wanted) return null;
     const candidates = list.filter((item) => normalizeAttachmentName(item.filename) === wanted);
-    return candidates.length === 1 ? candidates[0] : null;
+    if (candidates.length === 1) return candidates[0];
+    if (candidates.length) return null;
+
+    const folded = sanitizeAttachmentName(raw);
+    if (!folded || folded === wanted) return null;
+    const loose = list.filter((item) => sanitizeAttachmentName(item.filename) === folded);
+    return loose.length === 1 ? loose[0] : null;
   }
 
   // Cloud's rendered HTML is the only place that ties a Media Services UUID to an
@@ -492,6 +508,7 @@
     normalizeAdfMediaNode,
     walkAdfMediaNodes,
     normalizeAttachmentName,
+    sanitizeAttachmentName,
     findAttachmentByFilename,
     mediaIdHintsFromHtml,
     matchMediaToAttachment,

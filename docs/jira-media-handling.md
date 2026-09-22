@@ -76,7 +76,8 @@ GET {jiraBaseUrl}/rest/api/{3|2|latest}/issue/{KEY}
 3. 첨부파일 `filename`에 media UUID가 포함 (아래 참고)
 4. `attrs.alt`와 첨부파일 `filename` 일치
 5. UUID 접미사를 제거한 이름끼리 일치 — **후보가 정확히 1개일 때만**
-6. media `id`와 첨부파일 `id` 일치
+6. 파일명에 쓸 수 없는 문자를 `_`로 접은 이름끼리 일치 — **후보가 정확히 1개일 때만**
+7. media `id`와 첨부파일 `id` 일치
 
 #### rendered HTML이 알려주는 UUID ↔ 첨부파일 (`mediaIdHintsFromHtml`)
 
@@ -104,6 +105,24 @@ Jira 자신이 같은 문서에서 내놓은 짝이므로 이름 비교보다 �
 `replaceWikiMangledHtml`이 rendered HTML을 버릴 때, 버리기 **전에** 맵을 뽑아야 한다.
 안 그러면 본문 이미지가 전부 `[media: <uuid>]`가 된다 (관측 사례 GS-13251).
 Markdown 복사(`buildDescriptionMarkdown`)도 같은 맵을 받는다.
+
+#### 파일명에 쓸 수 없는 문자
+
+Jira는 첨부파일을 저장할 때 파일명에 쓸 수 없는 문자를 `_`로 바꾼다. ADF `alt`에는
+원래 이름이 그대로 남는다.
+
+```text
+ADF media.attrs.alt : 조직 관리 - 사용자 추가:수정.png
+첨부파일 filename   : 조직 관리 - 사용자 추가_수정.png
+```
+
+둘 다 틀린 이름이 아니라 같은 파일의 다른 표기다. 이름이 완전히 어긋나므로 3·5단계
+어디에도 걸리지 않고 표 셀에 `[media: 조직 관리 - 사용자 추가:수정.png]`만 남는다
+(관측 사례 GS-13421).
+
+**6단계**가 양쪽에서 `\ / : * ? " < > |` 를 `_`로 접어 비교한다. 앞선 단계와 같은
+이유로 접은 뒤 후보가 2개 이상이면 `null`이다. 정확 일치(`a:b.png` 첨부가 실제로
+있는 경우)가 항상 먼저다.
 
 #### 파일명에 붙는 media UUID
 
@@ -450,6 +469,7 @@ content/desc-panel.css         # 미리보기 패널 이미지 max-width / max-h
 - [ ] `[snmp0-]` 등 대괄호 일반 텍스트 → `[media: ...]` placeholder 없이 원문 표시
 - [ ] Cloud에서 폭이 지정된 이미지(예: 475px) → Objectives / 미리보기 패널에서도 컨테이너를
       꽉 채우지 않고 지정 폭으로 표시 (패널이 더 좁으면 패널 폭까지 축소)
+- [ ] 파일명에 `:` 같은 문자가 들어간 이미지(GS-13421) → `[media: …:… .png]`가 아니라 실제 이미지로 표시
 - [ ] 위키 마크업 손상으로 ADF 재렌더가 걸리는 이슈(GS-13251) → 본문 이미지가 `[media: <uuid>]`가
       아니라 실제 이미지로 표시, 프롬프트 복사에도 `![파일명](파일명)`
 - [ ] Cloud에서 본문 오른쪽에 붙어 있는 이미지(`wrap-right`) → Objectives / 미리보기 패널에서도

@@ -126,3 +126,40 @@ test('a hint pointing at a file that is no longer attached falls through', () =>
   assert.strictEqual(match({ id: '0a17e6e2-45a5-4b74-a841-6c7139bba06d' }, attachments, hints), null);
   assert.strictEqual(match({ id: '9', collection: 'attachment' }, attachments, hints)?.id, '9');
 });
+
+test('matches when Jira replaced an unsafe character in the stored filename', () => {
+  // Observed on GS-13421: the ADF alt keeps `추가:수정`, the attachment is stored
+  // as `추가_수정`, so every name comparison missed and the cell showed
+  // `[media: 조직 관리 - 사용자 추가:수정.png]`.
+  const attachments = [
+    { id: 326255, filename: '조직 관리 - 사용자 추가_수정.png' },
+    { id: 326226, filename: '조직관리 - 컬럼 추가.png' },
+  ];
+  const found = match(
+    { id: '26f1e7d7-fc3b-4c60-bee6-0c57a5728460', alt: '조직 관리 - 사용자 추가:수정.png' },
+    attachments
+  );
+  assert.strictEqual(found?.id, 326255);
+});
+
+test('refuses to guess when folding unsafe characters leaves several candidates', () => {
+  const attachments = [
+    { id: 40, filename: 'a_b.png' },
+    { id: 41, filename: 'a-b.png' },
+    { id: 42, filename: 'a b.png' },
+  ];
+  // `a:b.png` and `a?b.png` both fold to `a_b.png`; two stored files would too.
+  assert.strictEqual(match({ id: 'zzz', alt: 'a:b.png' }, attachments)?.id, 40);
+  assert.strictEqual(
+    match({ id: 'zzz', alt: 'a:b.png' }, [...attachments, { id: 43, filename: 'a?b.png' }]),
+    null
+  );
+});
+
+test('an exact name still wins over a folded one', () => {
+  const attachments = [
+    { id: 50, filename: 'a_b.png' },
+    { id: 51, filename: 'a:b.png' },
+  ];
+  assert.strictEqual(match({ id: 'zzz', alt: 'a:b.png' }, attachments)?.id, 51);
+});
