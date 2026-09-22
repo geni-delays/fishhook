@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "fishhook",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "Show Jira issue content inside Fisheye.",
   "permissions": ["storage", "scripting", "tabs"],
   "host_permissions": ["http://*/*", "https://*/*"],
@@ -21,6 +21,7 @@
         "content/issue-meta.js",
         "content/toast-action.js",
         "content/issue-link.js",
+        "content/issue-hovercard.js",
         "content/desc-panel.js",
         "content/fisheye-content.js"
       ],

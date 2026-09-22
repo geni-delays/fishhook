@@ -250,6 +250,10 @@ fishhook.linkIssueKeys
 
 동작 규칙은 [issue-key-linking.md](./issue-key-linking.md) 참고.
 
+이 토글은 **이슈 키 호버카드의 전제**이기도 하다. 호버카드는 여기서 만든 앵커에
+얹히므로 이 토글을 끄면 카드도 뜨지 않는다. 호버카드에는 자기 설정 항목이 없다
+([issue-hovercard.md](./issue-hovercard.md)).
+
 ### 글씨 크기 (🧪 실험적 기능)
 
 역할:

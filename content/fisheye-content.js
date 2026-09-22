@@ -94,6 +94,14 @@
       codeCopyAria: '코드 블록 복사',
       codeCopied: '복사됨',
       codeCopyFailed: '복사 실패',
+      hovercardLoading: '불러오는 중…',
+      hovercardAssignee: '담당자',
+      hovercardUnassigned: '담당자 없음',
+      hovercardLoginRequired: 'Jira에 로그인하면 내용이 보입니다.',
+      hovercardNotFound: '이슈가 없거나 볼 권한이 없습니다.',
+      hovercardUnreachable: 'Jira에 연결하지 못했습니다.',
+      hovercardJiraUrlRequired: '환경설정에 Jira 경로가 없습니다.',
+      hovercardFailed: '이슈 정보를 불러오지 못했습니다.',
     },
     en: {
       loadAriaLabel: 'Load Jira content',
@@ -139,6 +147,14 @@
       codeCopyAria: 'Copy code block',
       codeCopied: 'Copied',
       codeCopyFailed: 'Copy failed',
+      hovercardLoading: 'Loading…',
+      hovercardAssignee: 'Assignee',
+      hovercardUnassigned: 'Unassigned',
+      hovercardLoginRequired: 'Log in to Jira to see this issue.',
+      hovercardNotFound: 'No such issue, or your account cannot see it.',
+      hovercardUnreachable: 'Could not reach Jira.',
+      hovercardJiraUrlRequired: 'The Jira URL is not set in settings.',
+      hovercardFailed: 'Could not load the issue.',
     },
   };
 
@@ -1324,6 +1340,45 @@
     });
   }
 
+  // Hover card labels travel as a bag rather than a `t` callback: the module has
+  // no language of its own and is restarted when the language changes.
+  const HOVERCARD_LABEL_KEYS = [
+    'hovercardLoading',
+    'hovercardAssignee',
+    'hovercardUnassigned',
+    'hovercardLoginRequired',
+    'hovercardNotFound',
+    'hovercardUnreachable',
+    'hovercardJiraUrlRequired',
+    'hovercardFailed',
+  ];
+
+  function buildHovercardLabels() {
+    const labels = {};
+    for (const key of HOVERCARD_LABEL_KEYS) labels[key] = t(key);
+    return labels;
+  }
+
+  // The card hangs off the anchors `issue-link.js` creates - with links off
+  // there is nothing on the page to hover.
+  function syncIssueHovercard(fisheyeBaseUrl, enabled) {
+    const hovercard = window.FishHookIssueHovercard;
+    if (!hovercard) return;
+    if (!enabled || !isCurrentFisheyePage(fisheyeBaseUrl)) {
+      hovercard.stop();
+      return;
+    }
+    getConfiguredJiraBaseUrl().then((jiraBaseUrl) => {
+      // Without a Jira path every hover would come back as the same
+      // "Jira 경로가 없습니다" card, which is noise, not information.
+      if (!jiraBaseUrl) {
+        hovercard.stop();
+        return;
+      }
+      hovercard.start({ labels: buildHovercardLabels() });
+    });
+  }
+
   // The rendered-content font size, behind the experimental flag. Unlike the
   // other settings this one has no page eligibility check: the variable lands on
   // `<html>` and only the extension's own CSS reads it, so putting it on every
@@ -1397,6 +1452,38 @@
     });
   }
 
+  // No toggle of its own: the card follows `이슈 키 링크`, which is the feature
+  // that puts the anchors on the page for it to hang off.
+  async function initIssueHovercardFeature() {
+    await refreshActiveLanguage();
+    const fisheyeBaseUrl = await getConfiguredFisheyeBaseUrl();
+    let linkEnabled = await getLinkIssueKeys();
+    syncIssueHovercard(fisheyeBaseUrl, linkEnabled);
+
+    if (!isExtensionContextValid()) return;
+
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'sync') return;
+      const watched = [
+        LINK_ISSUE_KEYS_KEY,
+        FISHEYE_URL_STORAGE_KEY,
+        LANGUAGE_STORAGE_KEY,
+        'fishhook.jiraBaseUrl',
+      ];
+      if (!watched.some((key) => changes[key])) return;
+      if (changes[LINK_ISSUE_KEYS_KEY]) {
+        linkEnabled = changes[LINK_ISSUE_KEYS_KEY].newValue !== false;
+      }
+      // A language change has to go through `start()` again: the labels were
+      // handed over by value when the card was armed.
+      refreshActiveLanguage()
+        .then(() => getConfiguredFisheyeBaseUrl())
+        .then((nextFisheyeBaseUrl) => {
+          syncIssueHovercard(nextFisheyeBaseUrl, linkEnabled);
+        });
+    });
+  }
+
   initObjectivesButtonFeature().catch((error) => {
     console.warn(LOG, 'Failed to initialize Fisheye content script.', error);
   });
@@ -1407,6 +1494,10 @@
 
   initIssueLinkFeature().catch((error) => {
     console.warn(LOG, 'Failed to initialize Jira issue key links.', error);
+  });
+
+  initIssueHovercardFeature().catch((error) => {
+    console.warn(LOG, 'Failed to initialize the issue key hovercard.', error);
   });
 
   initContentFontSize().catch((error) => {

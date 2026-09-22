@@ -23,6 +23,8 @@ Fisheye 리뷰 페이지 (/cru/...)
     -> { ok, html/text, issueTitle, issueType, status, fixVersions, affectsVersions,
          tsIssues, attachments }
     -> includeMarkdown: true 이면 markdown(본문)도 함께 — 툴바 팝업의 복사 기능
+    -> metaOnly: true 이면 ?fields=summary,status,assignee 만 (renderedFields 없음)
+       -> { ok, issueKey, issueUrl, issueTitle, status, assignee } — 이슈 키 호버카드
 
   content/description-renderer.js  -> 코드블록/인라인 코드/placeholder 보정
   content/code-copy.js             -> 코드 패널 우상단 복사 버튼
@@ -32,6 +34,7 @@ Fisheye 리뷰 페이지 (/cru/...)
   content/issue-meta.js            -> 이슈 타입/상태/Fix·Affects versions/TS 이슈 줄 (배너·패널 공용)
   content/toast-action.js          -> 로그인 안내 토스트의 링크 노출 여부·주소 결정 (DOM 접근 없음)
   content/issue-link.js            -> Fisheye 화면의 GS-XXXXX 이슈 키에 Jira 링크 (리뷰 페이지 밖에서도 동작)
+  content/issue-hovercard.js       -> 그 링크에 hover하면 상태·제목·담당자 카드 (metaOnly fetch)
   src/font-size.js                 -> 본문 글씨 크기 설정값을 <html>의 CSS 변수로 (옵션 페이지와 공용, 🧪 실험적 기능)
     -> Objectives 영역 주입 또는 우측 하단 패널 렌더
 ```
@@ -92,7 +95,7 @@ background.js            (전역 없음)                normalizeBaseUrl, getJir
 
 | 타입 | 방향 | 필드 |
 |------|------|------|
-| `FISHHOOK_FETCH_JIRA_CONTENT` | content/popup → background | `issueKey`, `includeVideo`, `includeMarkdown` |
+| `FISHHOOK_FETCH_JIRA_CONTENT` | content/popup → background | `issueKey`, `includeVideo`, `includeMarkdown`, `metaOnly` |
 | `FISHHOOK_FETCH_JIRA_ATTACHMENT` | content → background | `url` → `{ ok, base64, contentType }` |
 | `FISHHOOK_SHOW_DESCRIPTION_PREVIEW` | popup → content | — |
 | `FISHHOOK_GET_ISSUE_KEY` | popup → content | — → `{ ok, issueKey, issueTitle }` |
@@ -103,6 +106,9 @@ fetch 실패 코드: `INVALID_ISSUE_KEY`, `JIRA_URL_NOT_CONFIGURED`,
 
 `401`/`403` 응답, 또는 JSON이 아닌 로그인 HTML 응답은 모두
 `JIRA_LOGIN_REQUIRED`로 취급한다.
+
+`metaOnly: true`는 본문을 요청하지 않으므로 `DESCRIPTION_NOT_FOUND`가 나오지 않는다
+([issue-hovercard.md](./issue-hovercard.md)).
 
 ## Description HTML 파이프라인
 
@@ -247,6 +253,7 @@ node --test
 | `test/toast-action.test.js` | 로그인 안내 토스트 링크 — 대상 오류, 이슈 URL/기본 경로 우선순위, 스킴 차단 |
 | `test/code-block.test.js` | 코드 블록 줄 번호(줄 분할, 빈 줄, 하이라이트 스팬 재개, `<br>`)와 복사 텍스트 재구성 |
 | `test/jira-fetch-errors.test.js` | fetch 실패 코드 구분 — 연결 실패, `404` + 세션 확인(로그인 / 이슈 없음), 본문 없음 |
+| `test/issue-hovercard.test.js` | 호버카드 HTML(상태/제목/담당자, 이스케이프)·배치 계산·오류 문구 매핑과 `metaOnly` 요청 모양 |
 
 UI(Objectives 주입, 패널, 라이트박스)는 자동 테스트가 없다. 각 문서 하단의
 수동 검증 체크리스트로 확인한다.

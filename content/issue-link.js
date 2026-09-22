@@ -26,6 +26,7 @@
   // Fisheye's ajax redraws arrive in bursts; one pass per burst is enough.
   const DEBOUNCE_MS = 200;
   const DONE_ATTR = 'data-fishhook-issue-link';
+  const KEY_ATTR = 'data-fishhook-issue-key';
   // Exactly two letters before the dash, digits of any length after it. The
   // looser `[A-Z][A-Z0-9]+` shape also matched UTF-8, SHA-256, ISO-8601 and
   // CVE-2024, which turn up in review titles often enough to matter. Every
@@ -163,6 +164,10 @@
     link.title = title ? `${title} (${key})` : key;
     link.textContent = text == null ? key : text;
     link.setAttribute(DONE_ATTR, 'text');
+    // The hovercard reads the key from here. A rewritten anchor keeps its
+    // original text, which on a review list row is the whole title, so the text
+    // is not a reliable place to find the key again.
+    link.setAttribute(KEY_ATTR, key);
     blockHostHandlers(link);
     return link;
   }
@@ -314,6 +319,7 @@
 
   window.FishHookIssueLink = {
     LINK_CLASS,
+    KEY_ATTR,
     isLinkableKey,
     pickIssueKeyAtStart,
     buildIssueUrl,

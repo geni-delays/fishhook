@@ -1208,3 +1208,111 @@ a.fishhook-issue-link:focus-visible {
     transition: none;
   }
 }
+
+/* Issue key hovercard — status / summary / assignee for the key under the
+   pointer. Anchored in viewport coordinates and `pointer-events: none`: the
+   card is never a hover target itself, so it cannot keep itself open and the
+   link underneath stays clickable straight through it.
+
+   z-index sits just under the lightbox overlay (2147483647): a card must ride
+   above Fisheye's own dropdowns, but never above the extension's own modals. */
+.fishhook-issue-hovercard {
+  position: fixed;
+  z-index: 2147483644;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 320px;
+  padding: 10px 12px;
+  color: #172b4d;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #dfe1e6;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(9, 30, 66, 0.18), 0 0 1px rgba(9, 30, 66, 0.28);
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 120ms ease-out, transform 120ms ease-out;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.fishhook-issue-hovercard--visible {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+}
+
+.fishhook-issue-hovercard__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.fishhook-issue-hovercard__key {
+  color: #5e6c84;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.fishhook-issue-hovercard__title {
+  /* Three lines: enough for a real Jira summary, short enough that the card
+     stays a glance rather than a read. */
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-word;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.fishhook-issue-hovercard__assignee {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+
+.fishhook-issue-hovercard__label {
+  flex: none;
+  color: #5e6c84;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.fishhook-issue-hovercard__value {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fishhook-issue-hovercard__value--empty {
+  color: #7a869a;
+}
+
+.fishhook-issue-hovercard__hint {
+  margin: 0;
+  color: #5e6c84;
+  font-size: 12px;
+}
+
+.fishhook-issue-hovercard__hint--error {
+  color: #bf2600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fishhook-issue-hovercard {
+    transform: none;
+    transition: none;
+  }
+}

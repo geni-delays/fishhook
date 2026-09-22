@@ -20,6 +20,7 @@ const {
   parseIssueVersions,
   parseIssueType,
   parseIssueStatus,
+  parseIssueAssignee,
   parseTsIssues,
   parseAttachmentList,
 } = self.FishHookJiraIssueParse;
@@ -62,9 +63,15 @@ async function getTsJiraBaseUrl() {
 // Cloud and Server/DC answer on different API versions, so each is tried in turn.
 const ATTEMPT_VERSIONS = ['3', '2', 'latest'];
 
+// The hovercard shows three fields and nothing else, so it asks for three fields
+// and skips `expand=renderedFields` — the description render is the expensive
+// part of this response, and a list page can fire one request per key hovered.
+const META_ONLY_FIELDS = 'summary,status,assignee';
+
 async function fetchJiraIssue(issueKey, options = {}) {
   const includeVideo = options.includeVideo !== false;
   const includeMarkdown = options.includeMarkdown === true;
+  const metaOnly = options.metaOnly === true;
   const key = String(issueKey || '').trim().toUpperCase();
   if (!/^[A-Z][A-Z0-9]+-\d+$/.test(key)) {
     return { ok: false, error: 'INVALID_ISSUE_KEY' };
@@ -75,15 +82,18 @@ async function fetchJiraIssue(issueKey, options = {}) {
     return { ok: false, error: 'JIRA_URL_NOT_CONFIGURED' };
   }
 
-  const tsJiraBaseUrl = await getTsJiraBaseUrl();
+  // Only the TS issue tag needs it, and that tag is not in the meta-only payload.
+  const tsJiraBaseUrl = metaOnly ? null : await getTsJiraBaseUrl();
   const issueUrl = `${jiraBaseUrl}/browse/${encodeURIComponent(key)}`;
+  const query = metaOnly
+    ? `fields=${META_ONLY_FIELDS}`
+    : `fields=summary,description,attachment,project,issuetype,status,fixVersions,versions,` +
+      `${TS_ISSUE_FIELD_ID}&expand=renderedFields`;
 
   let networkErrors = 0;
   let sawNotFound = false;
   for (const version of ATTEMPT_VERSIONS) {
-    const apiUrl = `${jiraBaseUrl}/rest/api/${version}/issue/${encodeURIComponent(
-      key
-    )}?fields=summary,description,attachment,project,issuetype,status,fixVersions,versions,${TS_ISSUE_FIELD_ID}&expand=renderedFields`;
+    const apiUrl = `${jiraBaseUrl}/rest/api/${version}/issue/${encodeURIComponent(key)}?${query}`;
 
     try {
       const response = await fetch(apiUrl, {
@@ -123,6 +133,19 @@ async function fetchJiraIssue(issueKey, options = {}) {
 
       const json = await response.json();
       const issueTitle = parseIssueTitle(json);
+      // No description was requested, so there is no `DESCRIPTION_NOT_FOUND`
+      // branch to fall through to: an issue with an empty description is a
+      // perfectly good hovercard.
+      if (metaOnly) {
+        return {
+          ok: true,
+          issueKey: key,
+          issueUrl,
+          issueTitle,
+          status: parseIssueStatus(json),
+          assignee: parseIssueAssignee(json),
+        };
+      }
       const meta = {
         ...parseIssueVersions(json, jiraBaseUrl, key),
         issueType: parseIssueType(json),
@@ -288,6 +311,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   fetchJiraIssue(message.issueKey, {
     includeVideo: message.includeVideo !== false,
     includeMarkdown: message.includeMarkdown === true,
+    metaOnly: message.metaOnly === true,
   })
     .then((result) => sendResponse(result))
     .catch((error) => sendResponse({ ok: false, error: String(error) }));

@@ -9,6 +9,7 @@
 | [objectives-icon-button-design.md](./objectives-icon-button-design.md) | Objectives 아이콘 버튼: 위치, 상태, 클릭 흐름, 활성화 조건 |
 | [issue-markdown-copy.md](./issue-markdown-copy.md) | 이슈 내용 Markdown 복사: 출력 형태, ADF → Markdown 매핑, 진입점(Fisheye/Jira) |
 | [issue-key-linking.md](./issue-key-linking.md) | Fisheye 화면의 `GS-12345` 이슈 키에 Jira 링크 걸기: 적용 범위, 제외 규칙, 죽은 앵커 교체 |
+| [issue-hovercard.md](./issue-hovercard.md) | 이슈 키 호버카드: 상태·제목·담당자, hover 지연, `metaOnly` fetch와 캐시 |
 | [options-page-design.md](./options-page-design.md) | 환경설정 페이지와 툴바 팝업: 설정 항목, 검증, 토스트 |
 
 ## 문서 규칙

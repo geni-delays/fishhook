@@ -195,6 +195,17 @@
     return { name, category };
   }
 
+  // Cloud drops `name` (the username) from the user object and only Server/DC
+  // still sends it, so the display name is the one field both shapes agree on.
+  // An unassigned issue sends `assignee: null`, which is a real state the card
+  // shows as "unassigned" rather than an empty row.
+  function parseIssueAssignee(json) {
+    const assignee = json?.fields?.assignee;
+    if (!assignee) return null;
+    const name = String(assignee.displayName || assignee.name || '').trim();
+    return name ? { name } : null;
+  }
+
   // The `attachment` field is already fetched for ADF media matching; this exposes
   // the same array to the UI so attachments that never appear inline are visible
   // too. `content` is a full URL on Cloud and a `/secure/attachment/...` path on
@@ -262,6 +273,7 @@
     parseVersionList,
     parseIssueType,
     parseIssueStatus,
+    parseIssueAssignee,
     parseAttachmentList,
     parseTsIssues,
     parseIssueVersions,

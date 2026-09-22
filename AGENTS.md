@@ -90,7 +90,7 @@ node --test
 - 메시지 타입은 `FISHHOOK_` 접두사. 현재 존재하는 것은 다섯뿐이다.
   | 타입 | 방향 | 용도 |
   |------|------|------|
-  | `FISHHOOK_FETCH_JIRA_CONTENT` | content/popup → background | 이슈 본문/메타 fetch (`includeVideo`, `includeMarkdown` 옵션) |
+  | `FISHHOOK_FETCH_JIRA_CONTENT` | content/popup → background | 이슈 본문/메타 fetch (`includeVideo`, `includeMarkdown`, `metaOnly` 옵션) |
   | `FISHHOOK_FETCH_JIRA_ATTACHMENT` | content → background | 첨부파일 바이트 fetch (CORS 우회) |
 - **메시지 응답에 `ArrayBuffer`/`Blob`을 담지 않는다.** `chrome.runtime.sendMessage`는
   JSON 직렬화라서 `{}`로 뭉개진다. 바이너리는 base64 문자열로 건넨다

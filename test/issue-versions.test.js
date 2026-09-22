@@ -167,3 +167,33 @@ test('returns no TS issues when the field is absent or empty', () => {
     []
   );
 });
+
+// The assignee only travels in the meta-only payload the hovercard asks for.
+test('reads the assignee display name from both Cloud and Server shapes', () => {
+  assert.deepEqual(
+    bg.call('parseIssueAssignee({ fields: { assignee: { displayName: "홍길동" } } })'),
+    { name: '홍길동' }
+  );
+  // Server/DC sends the username too; the display name still wins.
+  assert.deepEqual(
+    bg.call(
+      'parseIssueAssignee({ fields: { assignee: { name: "gildong", displayName: "홍길동" } } })'
+    ),
+    { name: '홍길동' }
+  );
+  // Cloud can hide the display name from an anonymised account, leaving only `name`.
+  assert.deepEqual(
+    bg.call('parseIssueAssignee({ fields: { assignee: { name: "gildong" } } })'),
+    { name: 'gildong' }
+  );
+});
+
+test('an unassigned issue parses to null rather than an empty name', () => {
+  assert.strictEqual(bg.call('parseIssueAssignee({ fields: { assignee: null } })'), null);
+  assert.strictEqual(bg.call('parseIssueAssignee({ fields: {} })'), null);
+  assert.strictEqual(bg.call('parseIssueAssignee({})'), null);
+  assert.strictEqual(
+    bg.call('parseIssueAssignee({ fields: { assignee: { displayName: "  " } } })'),
+    null
+  );
+});
