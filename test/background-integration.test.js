@@ -34,7 +34,7 @@ const MERGED_TABLE_ADF = {
     {
       type: 'tableRow',
       content: [
-        { type: 'tableCell', attrs: { rowspan: 2 }, content: [paragraph('위협 관리')] },
+        { type: 'tableCell', attrs: { rowspan: 2 }, content: [paragraph('항목 A')] },
         {
           type: 'tableCell',
           attrs: {},
@@ -101,7 +101,7 @@ test('resolves media inside the rebuilt table to an absolute Jira URL', () => {
 test('rebuilt table text reaches the plain-text fallback', () => {
   const result = parse(issue("<!-- ADF macro (type = 'table') -->"));
   assert.match(result.text, /변경 전/);
-  assert.match(result.text, /위협 관리/);
+  assert.match(result.text, /항목 A/);
 });
 
 test('leaves normal rendered tables untouched', () => {
@@ -271,7 +271,7 @@ test('색상 마크가 파이프라인을 지나며 인라인 color로 살아남
   assert.match(html, /파랑<\/span>/);
 });
 
-// GS-13104: Cloud Jira converts ADF -> wiki markup -> HTML, and `{index}` inside
+// Observed case: Cloud Jira converts ADF -> wiki markup -> HTML, and `{index}` inside
 // inline code closes its own `{{...}}` fence. Everything after it - heading, rule,
 // bold, table - comes back as literal markup inside the list item that was open.
 test('wiki 마크업으로 뭉개진 본문은 ADF에서 통째로 다시 그린다', () => {
@@ -354,7 +354,7 @@ test('includeMarkdown이 켜지면 응답에 Markdown 본문이 실린다', () =
   assert.match(result.markdown, /^머리말$/m);
   assert.match(result.markdown, /^\| 구분 \| 변경 전 \| 변경 후 \|$/m);
   assert.match(result.markdown, /^\| --- \| --- \| --- \|$/m);
-  assert.match(result.markdown, /^\| 위협 관리 \|/m);
+  assert.match(result.markdown, /^\| 항목 A \|/m);
   // 미디어는 첨부파일 이름으로 해석된다.
   assert.match(result.markdown, /!\[before\.png\]\(before\.png\)/);
   // 머리말(이슈 키/메타)은 팝업이 붙인다. background는 본문만 만든다.

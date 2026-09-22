@@ -204,7 +204,7 @@ test('expands merged cells across every grid position they cover', () => {
         {
           type: 'tableRow',
           content: [
-            cell('tableCell', '위협 관리', { rowspan: 2 }),
+            cell('tableCell', '항목 A', { rowspan: 2 }),
             cell('tableCell', '없음', { colspan: 2 }),
           ],
         },
@@ -221,8 +221,8 @@ test('expands merged cells across every grid position they cover', () => {
     [
       '| 구분 | 변경 전 | 변경 후 |',
       '| --- | --- | --- |',
-      '| 위협 관리 | 없음 | 없음 |',
-      '| 위협 관리 | 차단 | 허용 |',
+      '| 항목 A | 없음 | 없음 |',
+      '| 항목 A | 차단 | 허용 |',
     ].join('\n')
   );
 });

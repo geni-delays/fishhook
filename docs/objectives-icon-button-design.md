@@ -249,7 +249,7 @@ TS 이슈 태그는 Affects versions 오른쪽(패널에서는 같은 둘째 줄
 
 별도의 "Jira로 이동" 버튼은 두지 않는다. Jira로 가는 링크는 **이슈 키 자체**다.
 
-- Objectives 주입 배너: 좌측 이슈 키(`GS-12687`)가 `<a>`이며 새 탭으로 이슈를 연다
+- Objectives 주입 배너: 좌측 이슈 키(`GS-12345`)가 `<a>`이며 새 탭으로 이슈를 연다
 - 우측 하단 Description 패널: 헤더의 이슈 키(`.fishhook-desc-panel__source`)가 링크
   — 불러오는 중이거나 실패한 상태에서는 이슈 키가 아니므로 링크를 걸지 않는다
 
@@ -342,7 +342,7 @@ includeVideo: true | false   // 미리보기는 false, Objectives는 true(기본
 
 **Jira Cloud는 로그인하지 않은 REST 요청에 `401`이 아니라 `404`를 준다.** 이슈의
 존재 여부를 감추기 위해 "없거나 권한이 없음"으로 뭉뚱그리기 때문이다
-(`ims.cloud.genians.com` 같은 Cloud 인스턴스가 여기 해당한다. 브라우저로 열면
+(`jira.example.com` 같은 Cloud 인스턴스가 여기 해당한다. 브라우저로 열면
 `id.atlassian.com/login?continue=…`으로 넘어간다).
 
 그래서 세 버전 중 하나라도 `404`를 받았으면 `${jiraBaseUrl}/rest/api/{version}/myself`로
@@ -471,7 +471,7 @@ content/desc-panel.css
 - table에 `wiki-table` 스타일 적용
 - blob 이미지 → `[image: 파일명]` placeholder
 - Jira error span(`^` + media id) / ADF media → 첨부파일 매칭 후 `<img>`, `<video>`, `[VIDEO]` 또는 `[media: ...]`
-- `^` 패턴이 없는 error span(예: `[snmp0-]`) → 원문 텍스트 유지
+- `^` 패턴이 없는 error span(예: `[abc0-]`) → 원문 텍스트 유지
 - list/table/code block이 Fisheye CSS에 의해 숨겨지지 않도록 class와 CSS 보정
 
 미디어 처리 상세는 [jira-media-handling.md](./jira-media-handling.md)를 참고한다.

@@ -201,7 +201,7 @@ Cloud Jira 본문의 heading은 위쪽 여백을 `margin-top: var(--ds-space-250
 **ADF → 위키 마크업 → HTML** 순으로 만드는데, 본문 텍스트가 위키 마크업처럼 생겼으면
 가운데 단계가 어긋나고 **그 뒤 문서 전체가 무너진다.**
 
-관측 사례 (GS-13104):
+관측 사례:
 
 | 본문에 쓴 것 | 무슨 일이 일어나는가 |
 |--------------|----------------------|
@@ -298,7 +298,7 @@ UUID↔첨부파일을 이어줄 정보가 **버리려는 rendered HTML에만** 
 
 그래서 `replaceWikiMangledHtml`은 재렌더 **전에** `mediaIdHintsFromHtml(html)`로
 UUID → `{ attachmentId, filename }` 맵을 뽑아 `adfRenderOptions`에 넘긴다. 이 맵이 없으면
-본문의 모든 이미지가 `[media: <uuid>]` placeholder가 된다 (관측 사례 GS-13251).
+본문의 모든 이미지가 `[media: <uuid>]` placeholder가 된다.
 `restoreAdfMacroPlaceholders` / `restoreCascadedCodeFences`도 같은 맵을 넘긴다.
 
 Markdown 복사(`buildDescriptionMarkdown`)도 같은 맵을 받는다 — 없으면 이미지가 `[media]`로 복사된다.
@@ -312,7 +312,7 @@ Markdown 복사(`buildDescriptionMarkdown`)도 같은 맵을 받는다 — 없�
 - [ ] 병합 없는 일반 표 → 기존과 동일하게 표시 (회귀 없음)
 - [ ] Jira에서 열 너비를 조정한 **병합 없는** 표 → 같은 비율·같은 폭으로 보임 (renderedFields 경로)
 - [ ] Jira에서 열 너비를 조정한 **병합 있는** 표 → 같은 비율·같은 폭으로 보임 (ADF 복원 경로)
-- [ ] 본문에 `{{...}}`가 새어나와 ADF 재렌더가 걸리는 이슈(GS-13251) → 이미지가 `[media: <uuid>]`가
+- [ ] 본문에 `{{...}}`가 새어나와 ADF 재렌더가 걸리는 이슈 → 이미지가 `[media: <uuid>]`가
       아니라 실제 이미지로 표시, 프롬프트 복사에도 `![파일명](파일명)`으로 들어감
 - [ ] **표만 리사이즈하고 열은 안 건드린** 표 → Jira와 같은 폭, 열은 내용 기준 자동
 - [ ] Objectives(넓은 화면) → 표가 Jira에서 잡은 폭에서 멈추고 화면을 꽉 채우지 않음
@@ -339,7 +339,7 @@ Markdown 복사(`buildDescriptionMarkdown`)도 같은 맵을 받는다 — 없�
 - [ ] 코드블록 안에 `----` / `||a||b||` / `h4.` 를 **일부러 써 넣은** 이슈 → 재렌더가 발동하지 않음
 - [ ] Server/DC(위키 마크업) 이슈 → 기존과 동일 (판정 자체가 돌지 않음)
 - [ ] 재렌더된 문서의 `expand`(펼치기) 블록 → **접힌 상태**로 나오고 제목 클릭 시 펼쳐짐
-- [ ] 자리표시자 없이 `<p><b>제목</b></p>`로 납작해져 오는 `expand`(예: GS-13166 "더보기")
+- [ ] 자리표시자 없이 `<p><b>제목</b></p>`로 납작해져 오는 `expand`(예: "더보기")
       → 제목 바로 접힌 채 나오고, 제목 뒤 본문이 전부 그 안에 들어감
 - [ ] 그 이슈에서 expand **뒤에 오는 문단·heading** → 접힌 영역 밖에 그대로 남음
 - [ ] 제목 없는 `expand` → 지금처럼 펼쳐진 채로 나오고 본문이 사라지지 않음

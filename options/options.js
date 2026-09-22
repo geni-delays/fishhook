@@ -58,7 +58,7 @@ function applyLanguage(language) {
   }
 }
 
-// `keepPath` keeps a context path such as `https://tech.genians.com/jira`,
+// `keepPath` keeps a context path such as `https://tech.example.com/jira`,
 // which the TS Jira path needs; Jira and Fisheye stay host-only.
 function normalizeBaseUrl(raw, options = {}) {
   const trimmed = String(raw || '').trim();

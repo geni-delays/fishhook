@@ -39,7 +39,7 @@ const MERGED_TABLE = {
     {
       type: 'tableRow',
       content: [
-        cell('tableCell', { rowspan: 2, colwidth: [172] }, '위협 관리'),
+        cell('tableCell', { rowspan: 2, colwidth: [172] }, '항목 A'),
         cell('tableCell', {}, '전1'),
         cell('tableCell', {}, '후1'),
       ],
@@ -722,7 +722,7 @@ test('textColor 마크 렌더링에도 !important가 붙는다', () => {
   assert.match(renderAdfNodeToHtml(node), /<span style="color:#1558BC !important">파랑<\/span>/);
 });
 
-// GS-13104: `{index}` inside inline code closes its own `{{...}}` fence, and every
+// Observed case: `{index}` inside inline code closes its own `{{...}}` fence, and every
 // heading/rule/list/table after it comes back as literal wiki markup.
 const MANGLED_ADF = {
   type: 'doc',
@@ -810,7 +810,7 @@ test('renders expand collapsed by default', () => {
   assert.match(html, /숨은 본문/);
 });
 
-// GS-13166 shape: renderedFields converted the expand instead of giving up on it,
+// Observed shape: renderedFields converted the expand instead of giving up on it,
 // so the title came back as a bold paragraph and the body spilled out after it.
 const FLATTENED_EXPAND_ADF = {
   type: 'doc',
@@ -819,7 +819,7 @@ const FLATTENED_EXPAND_ADF = {
     {
       type: 'expand',
       attrs: { title: '더보기' },
-      content: [paragraph('스코어링 기반 위협 분류 기능 frontend 작업')],
+      content: [paragraph('접힌 블록 안의 본문 한 줄')],
     },
   ],
 };
@@ -827,13 +827,13 @@ const FLATTENED_EXPAND_ADF = {
 const FLATTENED_EXPAND_HTML = [
   '<p>개발시 참고 사항</p>',
   '<p><b>더보기</b></p>',
-  '<ul>\n\t<li>스코어링 기반 위협 분류 기능 frontend 작업</li>\n</ul>',
+  '<ul>\n\t<li>접힌 블록 안의 본문 한 줄</li>\n</ul>',
 ].join('\n');
 
 test('folds an expand that renderedFields flattened into a bold title', () => {
   const html = foldFlattenedExpands(FLATTENED_EXPAND_HTML, FLATTENED_EXPAND_ADF);
   assert.match(html, /<details><summary>더보기<\/summary>/);
-  assert.match(html, /<li>스코어링 기반 위협 분류 기능 frontend 작업<\/li>[\s\S]*<\/details>/);
+  assert.match(html, /<li>접힌 블록 안의 본문 한 줄<\/li>[\s\S]*<\/details>/);
   // The bold title paragraph becomes the summary instead of sitting above it.
   assert.doesNotMatch(html, /<p><b>더보기<\/b><\/p>/);
   // Content before the expand stays outside the fold.
@@ -866,7 +866,7 @@ test('leaves the document alone when the expand cannot be located', () => {
   assert.strictEqual(foldFlattenedExpands('<p>본문</p>', titleless), '<p>본문</p>');
 
   // Title present, but the placeholder path already folded this expand.
-  const folded = '<details><summary>더보기</summary><p>스코어링 기반 위협 분류 기능 frontend 작업</p></details>';
+  const folded = '<details><summary>더보기</summary><p>접힌 블록 안의 본문 한 줄</p></details>';
   assert.strictEqual(foldFlattenedExpands(folded, FLATTENED_EXPAND_ADF), folded);
 
   // Nothing to work with.

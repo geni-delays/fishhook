@@ -30,7 +30,7 @@ const TS_JIRA_URL_STORAGE_KEY = 'fishhook.tsJiraBaseUrl';
 const OBSOLETE_SHOW_OBJECTIVES_BUTTON_KEY = 'fishhook.showObjectivesButton';
 const LOG = '[fishhook][background]';
 
-// `keepPath` keeps a context path such as `https://tech.genians.com/jira`,
+// `keepPath` keeps a context path such as `https://tech.example.com/jira`,
 // which the TS Jira path needs; the main Jira/Fisheye hosts stay path-less.
 function normalizeBaseUrl(raw, options = {}) {
   const trimmed = String(raw || '').trim();

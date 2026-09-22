@@ -11,11 +11,11 @@ test('matches an attachment whose filename carries the media UUID suffix', () =>
   // Jira Cloud appends " (<media uuid>)" to the stored filename when a name
   // collides, while the ADF media node keeps the clean alt text.
   const attachments = [
-    { id: 1, filename: '위협 관리 기본 정보 변경 전.png' },
-    { id: 2, filename: `위협 관리 기본 정보 변경 후 (${MEDIA_ID}).png` },
+    { id: 1, filename: '변경 전.png' },
+    { id: 2, filename: `변경 후 (${MEDIA_ID}).png` },
   ];
 
-  const found = match({ id: MEDIA_ID, alt: '위협 관리 기본 정보 변경 후.png' }, attachments);
+  const found = match({ id: MEDIA_ID, alt: '변경 후.png' }, attachments);
   assert.strictEqual(found?.id, 2);
 });
 
@@ -77,7 +77,7 @@ test('returns null when nothing matches', () => {
   assert.strictEqual(match(null, [{ id: 1, filename: 'x.png' }]), null);
 });
 
-// GS-13251: the ADF media node carries only a Media Services UUID - no alt, no
+// Observed case: the ADF media node carries only a Media Services UUID - no alt, no
 // `collection: 'attachment'` - so nothing above can name the file. Jira's own
 // rendered HTML pairs that UUID with the attachment, and the pipeline harvests it
 // before dropping the HTML for an ADF rebuild.
@@ -87,7 +87,7 @@ const THUMB_HTML =
   '<p><span class="image-wrap"><a href="/rest/api/3/attachment/content/323761"' +
   ' title="image-20260827-074048.png"><jira-attachment-thumbnail' +
   ' filename="image-20260827-074048.png">' +
-  '<img src="https://ims.cloud.genians.com/rest/api/3/attachment/thumbnail/323761"' +
+  '<img src="https://jira.example.com/rest/api/3/attachment/thumbnail/323761"' +
   ' data-attachment-name="image-20260827-074048.png" data-attachment-type="thumbnail"' +
   ' data-media-services-id="0a17e6e2-45a5-4b74-a841-6c7139bba06d"' +
   ' data-media-services-type="file" /></jira-attachment-thumbnail></a></span></p>';
@@ -128,15 +128,14 @@ test('a hint pointing at a file that is no longer attached falls through', () =>
 });
 
 test('matches when Jira replaced an unsafe character in the stored filename', () => {
-  // Observed on GS-13421: the ADF alt keeps `추가:수정`, the attachment is stored
-  // as `추가_수정`, so every name comparison missed and the cell showed
-  // `[media: 조직 관리 - 사용자 추가:수정.png]`.
+  // Observed case: the ADF alt keeps `A:B`, the attachment is stored as `A_B`,
+  // so every name comparison missed and the cell showed `[media: 자료 A:B.png]`.
   const attachments = [
-    { id: 326255, filename: '조직 관리 - 사용자 추가_수정.png' },
-    { id: 326226, filename: '조직관리 - 컬럼 추가.png' },
+    { id: 326255, filename: '자료 A_B.png' },
+    { id: 326226, filename: '자료 C.png' },
   ];
   const found = match(
-    { id: '26f1e7d7-fc3b-4c60-bee6-0c57a5728460', alt: '조직 관리 - 사용자 추가:수정.png' },
+    { id: '26f1e7d7-fc3b-4c60-bee6-0c57a5728460', alt: '자료 A:B.png' },
     attachments
   );
   assert.strictEqual(found?.id, 326255);

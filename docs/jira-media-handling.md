@@ -11,11 +11,11 @@ Jira REST API의 `expand=renderedFields` 응답은 미디어를 제대로 HTML�
 <span class="error">[^524f6d51-e4fb-475b-9122-24e283d1a95f]</span>
 
 <!-- 매크로·위키 마크업 등 다른 렌더 실패 (미디어 아님) -->
-<span class="error">[snmp0-]</span>
+<span class="error">[abc0-]</span>
 ```
 
 미디어 오류 span은 본문에 `^`와 UUID(또는 media id)가 포함된다.
-`[snmp0-]`처럼 대괄호만 있는 일반 텍스트는 미디어가 아니므로 placeholder로 바꾸지 않고 원문 그대로 표시한다.
+`[abc0-]`처럼 대괄호만 있는 일반 텍스트는 미디어가 아니므로 placeholder로 바꾸지 않고 원문 그대로 표시한다.
 
 또한 첨부파일 URL이 `/rest/api/3/attachment/content/123` 같은 상대 경로이고, Fisheye 페이지에서는 Jira 도메인과 origin이 달라 **동영상**은 content script에서 직접 fetch할 수 없다(CORS). **이미지**는 `<img src>`로 Jira 절대 URL을 바로 넣어 브라우저가 로드한다.
 
@@ -103,7 +103,7 @@ Jira 자신이 같은 문서에서 내놓은 짝이므로 이름 비교보다 �
 
 이 맵이 결정적인 곳은 **ADF 재렌더 경로**다. 위키 마크업 손상으로
 `replaceWikiMangledHtml`이 rendered HTML을 버릴 때, 버리기 **전에** 맵을 뽑아야 한다.
-안 그러면 본문 이미지가 전부 `[media: <uuid>]`가 된다 (관측 사례 GS-13251).
+안 그러면 본문 이미지가 전부 `[media: <uuid>]`가 된다.
 Markdown 복사(`buildDescriptionMarkdown`)도 같은 맵을 받는다.
 
 #### 파일명에 쓸 수 없는 문자
@@ -112,13 +112,12 @@ Jira는 첨부파일을 저장할 때 파일명에 쓸 수 없는 문자를 `_`�
 원래 이름이 그대로 남는다.
 
 ```text
-ADF media.attrs.alt : 조직 관리 - 사용자 추가:수정.png
-첨부파일 filename   : 조직 관리 - 사용자 추가_수정.png
+ADF media.attrs.alt : 자료 A:B.png
+첨부파일 filename   : 자료 A_B.png
 ```
 
 둘 다 틀린 이름이 아니라 같은 파일의 다른 표기다. 이름이 완전히 어긋나므로 3·5단계
-어디에도 걸리지 않고 표 셀에 `[media: 조직 관리 - 사용자 추가:수정.png]`만 남는다
-(관측 사례 GS-13421).
+어디에도 걸리지 않고 표 셀에 `[media: 자료 A:B.png]`만 남는다.
 
 **6단계**가 양쪽에서 `\ / : * ? " < > |` 를 `_`로 접어 비교한다. 앞선 단계와 같은
 이유로 접은 뒤 후보가 2개 이상이면 `null`이다. 정확 일치(`a:b.png` 첨부가 실제로
@@ -129,8 +128,8 @@ ADF media.attrs.alt : 조직 관리 - 사용자 추가:수정.png
 같은 이름의 파일이 여러 번 올라가면 Jira Cloud는 첨부파일을 이렇게 저장한다.
 
 ```text
-ADF media.attrs.alt : 위협 관리 기본 정보 변경 후.png
-첨부파일 filename   : 위협 관리 기본 정보 변경 후 (f059930b-7143-4a16-9043-2866adb7bb60).png
+ADF media.attrs.alt : 변경 후.png
+첨부파일 filename   : 변경 후 (f059930b-7143-4a16-9043-2866adb7bb60).png
 ```
 
 괄호 안 UUID는 ADF `media.attrs.id`와 같다. 이름 완전 일치로만 비교하면 매칭에 실패해 `[media: …]` placeholder가 뜬다.
@@ -142,7 +141,7 @@ ADF media.attrs.alt : 위협 관리 기본 정보 변경 후.png
 
 - `<span class="error">[^uuid]</span>` (`^` + media id 패턴) → 매칭된 첨부파일 MIME에 따라 `<video>`, `<img>`, `<a>` 또는 placeholder
 - `Unable to embed resource: {파일명} of type {mime}` 평문 → 파일명으로 매칭한 첨부파일의 `<video>`/`<img>`/`<a>` 또는 placeholder (아래 참고)
-- `^` 패턴이 없는 `<span class="error">`(예: `[snmp0-]`) → 미디어로 취급하지 않음; background·renderer 모두 원문 텍스트 유지
+- `^` 패턴이 없는 `<span class="error">`(예: `[abc0-]`) → 미디어로 취급하지 않음; background·renderer 모두 원문 텍스트 유지
 - `/rest/api/.../attachment/content/...` 상대 URL → `{jiraBaseUrl}` 절대 URL
 - 기존 `<video>` / `<img>` src → `data-fishhook-media-url` 속성 추가
 
@@ -218,7 +217,7 @@ error span 치환                # [^uuid] → 미디어
 `<video>`도 나오지 않는다. 실패가 **평문 한 줄**로 온다.
 
 ```html
-<td class="confluenceTd"><span class="error">Unable to embed resource: A리눅스_파일상세분석요청.mp4 of type video/mp4</span></td>
+<td class="confluenceTd"><span class="error">Unable to embed resource: 분석 자료.mp4 of type video/mp4</span></td>
 ```
 
 `<span class="error">` 없이 평문만 오는 형태도 있어 두 가지를 모두 처리한다.
@@ -351,7 +350,7 @@ Objectives(`.fishhook-objectives-inject`)와 Description 미리보기 패널(`.f
 기타 후처리:
 
 - Jira `span.error` 중 `^` + media id 패턴만 → `[media: ...]` placeholder (background에서 해석되지 않은 경우)
-- `^` 패턴이 없는 `span.error`(예: `[snmp0-]`) → placeholder 변환 없이 원문 텍스트로 치환
+- `^` 패턴이 없는 `span.error`(예: `[abc0-]`) → placeholder 변환 없이 원문 텍스트로 치환
 - `blob:` 이미지 → `[image: 파일명]` placeholder
 - `<iframe>` 제거 (외부 embed)
 
@@ -466,11 +465,11 @@ content/desc-panel.css         # 미리보기 패널 이미지 max-width / max-h
 - [ ] Jira 미로그인 → 동영상 fetch 실패, 이미지 깨짐 가능, 본문 텍스트는 표시
 - [ ] Description 본문만 동영상인 이슈 → Objectives/미리보기 모두 빈 화면이 아님
 - [ ] Objectives / 미리보기 패널: `` `inline` ``, `{{inline}}`, `<tt>` → Cloud Jira 스타일 인라인 코드 표시
-- [ ] `[snmp0-]` 등 대괄호 일반 텍스트 → `[media: ...]` placeholder 없이 원문 표시
+- [ ] `[abc0-]` 등 대괄호 일반 텍스트 → `[media: ...]` placeholder 없이 원문 표시
 - [ ] Cloud에서 폭이 지정된 이미지(예: 475px) → Objectives / 미리보기 패널에서도 컨테이너를
       꽉 채우지 않고 지정 폭으로 표시 (패널이 더 좁으면 패널 폭까지 축소)
-- [ ] 파일명에 `:` 같은 문자가 들어간 이미지(GS-13421) → `[media: …:… .png]`가 아니라 실제 이미지로 표시
-- [ ] 위키 마크업 손상으로 ADF 재렌더가 걸리는 이슈(GS-13251) → 본문 이미지가 `[media: <uuid>]`가
+- [ ] 파일명에 `:` 같은 문자가 들어간 이미지 → `[media: …:… .png]`가 아니라 실제 이미지로 표시
+- [ ] 위키 마크업 손상으로 ADF 재렌더가 걸리는 이슈 → 본문 이미지가 `[media: <uuid>]`가
       아니라 실제 이미지로 표시, 프롬프트 복사에도 `![파일명](파일명)`
 - [ ] Cloud에서 본문 오른쪽에 붙어 있는 이미지(`wrap-right`) → Objectives / 미리보기 패널에서도
       heading 위가 아니라 본문 오른쪽에 표시, 본문이 이미지 옆으로 흐름

@@ -8,7 +8,7 @@ const assert = require('node:assert');
 
 const { parseIssueDescription } = require('../src/jira-issue-parse.js');
 
-const BASE = 'https://ims.cloud.genians.com';
+const BASE = 'https://jira.example.com';
 
 function parse(json, options = {}) {
   return parseIssueDescription(json, BASE, options);
@@ -76,7 +76,7 @@ test('upgrades a REST thumbnail URL to the attachment content URL', () => {
   );
 
   assert.doesNotMatch(result.html, /attachment\/thumbnail/);
-  assert.match(result.html, /src="https:\/\/ims\.cloud\.genians\.com\/rest\/api\/3\/attachment\/content\/307961"/);
+  assert.match(result.html, /src="https:\/\/jira\.example\.com\/rest\/api\/3\/attachment\/content\/307961"/);
   assert.match(result.html, /class="[^"]*fishhook-jira-image/);
   assert.match(result.html, /data-fishhook-media-url="/);
 });
@@ -88,7 +88,7 @@ test('upgrades a relative thumbnail URL and keeps the surrounding markup', () =>
     })
   );
 
-  assert.match(result.html, /src="https:\/\/ims\.cloud\.genians\.com\/rest\/api\/3\/attachment\/content\/307961"/);
+  assert.match(result.html, /src="https:\/\/jira\.example\.com\/rest\/api\/3\/attachment\/content\/307961"/);
   assert.match(result.html, /<p>앞<\/p>/);
   assert.match(result.html, /<p>뒤<\/p>/);
 });
@@ -155,7 +155,7 @@ test('leaves the thumbnail alone when the filename is ambiguous', () => {
 test('swaps thumbnail for content when the issue has no attachment list', () => {
   const result = parse(issue('<p><img src="/rest/api/3/attachment/thumbnail/307961" alt=""></p>'));
 
-  assert.match(result.html, /src="https:\/\/ims\.cloud\.genians\.com\/rest\/api\/3\/attachment\/content\/307961"/);
+  assert.match(result.html, /src="https:\/\/jira\.example\.com\/rest\/api\/3\/attachment\/content\/307961"/);
 });
 
 test('leaves non-thumbnail images untouched', () => {
@@ -182,7 +182,7 @@ test('replaces a Media Services card with the full-size attachment image', () =>
 
   assert.match(
     result.html,
-    /<img class="fishhook-jira-media fishhook-jira-image" alt="image \(17\)\.png" src="https:\/\/ims\.cloud\.genians\.com\/rest\/api\/3\/attachment\/content\/307961"/
+    /<img class="fishhook-jira-media fishhook-jira-image" alt="image \(17\)\.png" src="https:\/\/jira\.example\.com\/rest\/api\/3\/attachment\/content\/307961"/
   );
   assert.doesNotMatch(result.html, /media-cdn\.atlassian\.com/);
   assert.doesNotMatch(result.html, /<button\b/);
@@ -248,13 +248,13 @@ test('shows a placeholder for an unmatched video card instead of a CDN still', (
 // the sentence itself lands in the panel while the attachment list shows the file.
 const UNEMBEDDABLE_ROW =
   '<div class="table-wrap"><table class="confluenceTable"><tbody><tr>' +
-  '<td class="confluenceTd">Unable to embed resource: A리눅스_파일상세분석요청.mp4 of type video/mp4</td>' +
+  '<td class="confluenceTd">Unable to embed resource: 분석 자료.mp4 of type video/mp4</td>' +
   '</tr></tbody></table></div>';
 
 const VIDEO_ATTACHMENT = [
   {
     id: 323486,
-    filename: 'A리눅스_파일상세분석요청.mp4',
+    filename: '분석 자료.mp4',
     mimeType: 'video/mp4',
     content: '/rest/api/3/attachment/content/323486',
   },
@@ -324,7 +324,7 @@ test('falls back to a placeholder when the unembeddable resource has no attachme
   assert.doesNotMatch(result.html, /Unable to embed resource/);
   assert.doesNotMatch(result.html, /<video\b/);
   assert.match(result.html, /fishhook-media-placeholder/);
-  assert.match(result.html, /파일상세분석요청\.mp4/);
+  assert.match(result.html, /분석 자료\.mp4/);
 });
 
 test('leaves unrelated prose that merely mentions embedding alone', () => {
@@ -342,7 +342,7 @@ test('replaces the whole error span, not just the sentence inside it', () => {
   const result = parse(
     issue(
       '<td class="confluenceTd"><span class="error">Unable to embed resource: ' +
-        'A리눅스_파일상세분석요청.mp4 of type video/mp4</span></td>',
+        '분석 자료.mp4 of type video/mp4</span></td>',
       { attachment: VIDEO_ATTACHMENT }
     )
   );
@@ -368,7 +368,7 @@ test('replaces the error span even when the attachment is missing', () => {
 test('replaces the error span with [VIDEO] when includeVideo is false', () => {
   const result = parse(
     issue(
-      '<td><span class="error">Unable to embed resource: A리눅스_파일상세분석요청.mp4 of type video/mp4</span></td>',
+      '<td><span class="error">Unable to embed resource: 분석 자료.mp4 of type video/mp4</span></td>',
       { attachment: VIDEO_ATTACHMENT }
     ),
     { includeVideo: false }
@@ -380,9 +380,9 @@ test('replaces the error span with [VIDEO] when includeVideo is false', () => {
 });
 
 test('leaves an unrelated error span untouched', () => {
-  const result = parse(issue('<p><span class="error">[snmp0-]</span></p>'));
+  const result = parse(issue('<p><span class="error">[abc0-]</span></p>'));
 
-  assert.match(result.html, /\[snmp0-\]/);
+  assert.match(result.html, /\[abc0-\]/);
   assert.doesNotMatch(result.html, /fishhook-media-placeholder/);
 });
 
@@ -445,7 +445,7 @@ test('prefers the ADF alt over the card filename when both exist', () => {
   assert.match(result.html, /content\/307964/);
 });
 
-// GS-13251: `{{LOGMSG}}` survived Cloud's wiki-markup conversion, so the pipeline
+// Observed case: `{{MACRO}}` survived Cloud's wiki-markup conversion, so the pipeline
 // throws the rendered HTML away and redraws the document from ADF. The ADF media
 // nodes hold only a Media Services UUID, and the attachment list only numeric ids -
 // the pairing lives in the discarded HTML, so it has to be read before the rebuild.
@@ -462,8 +462,8 @@ test('an ADF rebuild still finds the image behind a UUID-only media node', () =>
     ' /></jira-attachment-thumbnail></a></span></p>';
 
   const result = parse(
-    // `{{LOGMSG}}` leaks into the rendered text but not into the ADF - the damage signal.
-    issue('<ul><li>감사로그의 {{LOGMSG}}에 대상 IP 표시 확인</li></ul>' + renderedThumb, {
+    // `{{MACRO}}` leaks into the rendered text but not into the ADF - the damage signal.
+    issue('<ul><li>본문의 {{MACRO}}가 그대로 새어나오는지 확인</li></ul>' + renderedThumb, {
       attachment: [
         {
           id: '323761',
@@ -483,7 +483,7 @@ test('an ADF rebuild still finds the image behind a UUID-only media node', () =>
                   type: 'paragraph',
                   content: [
                     { type: 'text', text: '감사로그의 ' },
-                    { type: 'text', text: 'LOGMSG', marks: [{ type: 'code' }] },
+                    { type: 'text', text: 'MACRO', marks: [{ type: 'code' }] },
                     { type: 'text', text: '에 대상 IP 표시 확인' },
                   ],
                 },
