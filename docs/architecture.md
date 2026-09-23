@@ -34,7 +34,7 @@ Fisheye 리뷰 페이지 (/cru/...)
   content/issue-meta.js            -> 이슈 타입/상태/Fix·Affects versions/TS 이슈 줄 (배너·패널 공용)
   content/toast-action.js          -> 로그인 안내 토스트의 링크 노출 여부·주소 결정 (DOM 접근 없음)
   content/issue-link.js            -> Fisheye 화면의 GS-XXXXX 이슈 키에 Jira 링크 (리뷰 페이지 밖에서도 동작)
-  content/issue-hovercard.js       -> 그 링크에 hover하면 상태·제목·담당자 카드 (metaOnly fetch)
+  content/issue-hovercard.js       -> 그 링크·Jira /browse/ 링크에 hover하면 상태·제목·담당자 카드 (metaOnly fetch)
   src/font-size.js                 -> 본문 글씨 크기 설정값을 <html>의 CSS 변수로 (옵션 페이지와 공용, 🧪 실험적 기능)
     -> Objectives 영역 주입 또는 우측 하단 패널 렌더
 ```
@@ -253,7 +253,7 @@ node --test
 | `test/toast-action.test.js` | 로그인 안내 토스트 링크 — 대상 오류, 이슈 URL/기본 경로 우선순위, 스킴 차단 |
 | `test/code-block.test.js` | 코드 블록 줄 번호(줄 분할, 빈 줄, 하이라이트 스팬 재개, `<br>`)와 복사 텍스트 재구성 |
 | `test/jira-fetch-errors.test.js` | fetch 실패 코드 구분 — 연결 실패, `404` + 세션 확인(로그인 / 이슈 없음), 본문 없음 |
-| `test/issue-hovercard.test.js` | 호버카드 HTML(상태/제목/담당자, 이스케이프)·배치 계산·오류 문구 매핑과 `metaOnly` 요청 모양 |
+| `test/issue-hovercard.test.js` | 호버카드 HTML(상태/제목/담당자, 이스케이프)·배치 계산·오류 문구 매핑, Jira `/browse/` 링크에서 키 읽기, `metaOnly` 요청 모양 |
 
 UI(Objectives 주입, 패널, 라이트박스)는 자동 테스트가 없다. 각 문서 하단의
 수동 검증 체크리스트로 확인한다.

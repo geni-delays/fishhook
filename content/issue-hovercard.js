@@ -7,10 +7,13 @@
 // makes a list row readable; anything else turns a tooltip into a second issue
 // view and needs the full Description fetch to fill it.
 //
-// The card only ever attaches to `.fishhook-issue-link`, the anchors
-// `content/issue-link.js` creates. So the issue key has already passed that
-// module's shape rule, and a key inside a diff or a code block - which never
-// becomes a link - cannot open a card either.
+// The card attaches to two kinds of anchor. `.fishhook-issue-link` is what
+// `content/issue-link.js` creates, so its key has already passed that module's
+// shape rule, and a key inside a diff or a code block - which never becomes a
+// link - cannot open a card either. The other is a working link Fisheye or a
+// comment author already wrote to the configured Jira
+// (`https://jira.example.com/browse/GS-12345`): the linker leaves it alone
+// because nothing is wrong with it, so the key comes from its href instead.
 (function () {
   'use strict';
 
@@ -146,11 +149,17 @@
     return { left, top, placement };
   }
 
-  function issueKeyOf(link) {
+  function issueKeyOf(link, jiraBaseUrl) {
     if (!link) return '';
     const attr = link.getAttribute ? link.getAttribute(KEY_ATTR) : '';
     const key = String(attr || '').trim().toUpperCase();
     if (key) return key;
+    // `link.href` rather than the attribute: it is already resolved, so a
+    // relative `/browse/GS-1` on the Fisheye host is seen as Fisheye's, not Jira's.
+    const fromHref = jiraBaseUrl
+      ? window.FishHookIssueLink?.issueKeyFromJiraHref(link.href, jiraBaseUrl)
+      : '';
+    if (fromHref) return fromHref;
     // A link from an older render, or one whose text is the key itself. A
     // rewritten anchor can carry the whole review title as its text, so the
     // shape check has to agree before that text is used as a key.
@@ -291,7 +300,7 @@
   }
 
   function open(link) {
-    const issueKey = issueKeyOf(link);
+    const issueKey = issueKeyOf(link, settings?.jiraBaseUrl);
     if (!issueKey || !link.isConnected) return;
     releaseActiveLink();
     activeLink = link;
@@ -332,7 +341,17 @@
   function linkFromEvent(event) {
     const target = event.target;
     if (!target || typeof target.closest !== 'function') return null;
-    return target.closest(LINK_SELECTOR);
+    const own = target.closest(LINK_SELECTOR);
+    if (own) return own;
+    const anchor = target.closest('a[href]');
+    // The Description panel counts too: its body is the issue rendered by Jira,
+    // and a pasted issue URL there is as worth a card as one in a comment.
+    if (!anchor) return null;
+    const key = window.FishHookIssueLink?.issueKeyFromJiraHref(
+      anchor.href,
+      settings?.jiraBaseUrl
+    );
+    return key ? anchor : null;
   }
 
   function onPointerOver(event) {
@@ -393,7 +412,7 @@
 
   function start(options = {}) {
     if (!isExtensionContextValid()) return;
-    settings = { labels: options.labels || {} };
+    settings = { labels: options.labels || {}, jiraBaseUrl: options.jiraBaseUrl || '' };
     bindListeners();
   }
 

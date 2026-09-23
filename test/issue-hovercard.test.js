@@ -342,3 +342,53 @@ test('opening a card on another key restores the first link first', () => {
   restoreNativeTooltip();
   assert.strictEqual(second.attrs.title, 'Jira로 이동 (GS-2)');
 });
+
+// A working link into the configured Jira — a URL pasted into a comment, say —
+// is left alone by the linker, so the card reads the key off its href.
+const { issueKeyFromJiraHref } = linkWin.FishHookIssueLink;
+
+test('reads the key from a /browse/ link into the configured Jira', () => {
+  const base = 'https://jira.example.com';
+  assert.strictEqual(issueKeyFromJiraHref(`${base}/browse/GS-10`, base), 'GS-10');
+  assert.strictEqual(issueKeyFromJiraHref(`${base}/browse/gs-10/`, `${base}/`), 'GS-10');
+  // A comment permalink is still that issue.
+  assert.strictEqual(
+    issueKeyFromJiraHref(`${base}/browse/GS-10?focusedCommentId=1#comment-1`, base),
+    'GS-10'
+  );
+});
+
+test('a Jira base with a path must match as a prefix', () => {
+  const base = 'https://tech.example.com/jira';
+  assert.strictEqual(issueKeyFromJiraHref(`${base}/browse/GS-10`, base), 'GS-10');
+  assert.strictEqual(issueKeyFromJiraHref('https://tech.example.com/browse/GS-10', base), '');
+  assert.strictEqual(
+    issueKeyFromJiraHref('https://tech.example.com/jira2/browse/GS-10', base),
+    ''
+  );
+});
+
+test('ignores links to other hosts, other pages and non-issue keys', () => {
+  const base = 'https://jira.example.com';
+  // The card would ask the configured Jira, which may hold a different GS-10.
+  assert.strictEqual(issueKeyFromJiraHref('https://other.example.com/browse/GS-10', base), '');
+  assert.strictEqual(issueKeyFromJiraHref('http://jira.example.com/browse/GS-10', base), '');
+  assert.strictEqual(issueKeyFromJiraHref(`${base}/browse/GS-10/attachments`, base), '');
+  assert.strictEqual(issueKeyFromJiraHref(`${base}/projects/GS/issues/GS-10`, base), '');
+  assert.strictEqual(issueKeyFromJiraHref(`${base}/browse/UTF-8`, base), '');
+  assert.strictEqual(issueKeyFromJiraHref(`${base}/browse/CR-9`, base), '');
+  assert.strictEqual(issueKeyFromJiraHref(`${base}/browse/%E0%A4%A`, base), '');
+  assert.strictEqual(issueKeyFromJiraHref('not a url', base), '');
+  assert.strictEqual(issueKeyFromJiraHref(`${base}/browse/GS-10`, ''), '');
+});
+
+test('a plain Jira link gives its key from the href, even when the text is the URL', () => {
+  const link = {
+    getAttribute: () => null,
+    href: 'https://jira.example.com/browse/GS-10',
+    textContent: 'https://jira.example.com/browse/GS-10',
+  };
+  assert.strictEqual(issueKeyOf(link, 'https://jira.example.com'), 'GS-10');
+  // Without a configured Jira there is nothing to match the host against.
+  assert.strictEqual(issueKeyOf(link, ''), '');
+});

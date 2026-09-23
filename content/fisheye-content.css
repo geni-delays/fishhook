@@ -1214,11 +1214,13 @@ a.fishhook-issue-link:focus-visible {
    card is never a hover target itself, so it cannot keep itself open and the
    link underneath stays clickable straight through it.
 
-   z-index sits just under the lightbox overlay (2147483647): a card must ride
-   above Fisheye's own dropdowns, but never above the extension's own modals. */
+   z-index sits above the Description panel (2147483645) - its body links to
+   Jira issues too - and just under the lightbox overlay and the toast
+   (2147483647). Level with the panel's round button (2147483646), which the
+   card never has reason to cover for long. */
 .fishhook-issue-hovercard {
   position: fixed;
-  z-index: 2147483644;
+  z-index: 2147483646;
   box-sizing: border-box;
   width: max-content;
   max-width: 320px;

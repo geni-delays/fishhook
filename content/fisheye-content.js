@@ -1359,8 +1359,8 @@
     return labels;
   }
 
-  // The card hangs off the anchors `issue-link.js` creates - with links off
-  // there is nothing on the page to hover.
+  // The card hangs off the anchors `issue-link.js` creates and off working
+  // links into the configured Jira - it follows the link toggle either way.
   function syncIssueHovercard(fisheyeBaseUrl, enabled) {
     const hovercard = window.FishHookIssueHovercard;
     if (!hovercard) return;
@@ -1375,7 +1375,7 @@
         hovercard.stop();
         return;
       }
-      hovercard.start({ labels: buildHovercardLabels() });
+      hovercard.start({ labels: buildHovercardLabels(), jiraBaseUrl });
     });
   }
 

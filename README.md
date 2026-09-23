@@ -67,7 +67,7 @@ content/
   attachment-list.js             # 본문 하단 첨부파일 목록과 미리보기
   issue-meta.js                  # 이슈 타입/상태/Fix·Affects versions 줄 (배너·패널 공용)
   issue-link.js                  # Fisheye 화면의 이슈 키에 Jira 링크
-  issue-hovercard.js             # 그 링크에 hover -> 상태·제목·담당자 카드
+  issue-hovercard.js             # 그 링크·Jira URL 링크에 hover -> 상태·제목·담당자 카드
 src/font-size.js                 # 본문 글씨 크기 기본값·범위·CSS 변수 적용 (content·옵션 공용, 🧪)
 options/, popup/                 # 환경설정 페이지, 툴바 팝업
 test/                            # node --test 기반 테스트

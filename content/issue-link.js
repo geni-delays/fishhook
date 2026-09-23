@@ -75,6 +75,34 @@
     return `${base}/browse/${encodeURIComponent(normalizeKey(key))}`;
   }
 
+  // The key a working Jira link points at, or ''. Only links into the
+  // configured Jira count - the hovercard asks that Jira about the key, so a
+  // `/browse/GS-1` on some other host would come back as a different issue.
+  // A base with a path (`tech.example.com/jira`) has to match as a prefix too.
+  function issueKeyFromJiraHref(href, jiraBaseUrl) {
+    let target;
+    let base;
+    try {
+      target = new URL(String(href || ''));
+      base = new URL(String(jiraBaseUrl || '').trim().replace(/\/+$/, ''));
+    } catch (_) {
+      return '';
+    }
+    if (target.origin !== base.origin) return '';
+    const basePath = base.pathname.replace(/\/+$/, '');
+    const path = target.pathname;
+    if (basePath && path.slice(0, basePath.length + 1) !== `${basePath}/`) return '';
+    const match = path.slice(basePath.length).match(/^\/browse\/([^/]+)\/?$/i);
+    if (!match) return '';
+    let key;
+    try {
+      key = normalizeKey(decodeURIComponent(match[1]));
+    } catch (_) {
+      return '';
+    }
+    return isLinkableKey(key) ? key : '';
+  }
+
   // Splits a run of text into plain pieces and issue-key pieces, so the caller
   // can rebuild the node with only the keys wrapped.
   function splitByIssueKey(raw) {
@@ -323,6 +351,7 @@
     isLinkableKey,
     pickIssueKeyAtStart,
     buildIssueUrl,
+    issueKeyFromJiraHref,
     splitByIssueKey,
     shouldSkipElement,
     resolveAnchorRewrite,
