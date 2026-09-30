@@ -7,13 +7,17 @@ Fisheye 리뷰 제목에서 Jira 이슈 키를 찾아, Jira REST API로 받아�
 | 표시 위치 | 진입 | 동영상 |
 |-----------|------|--------|
 | **Objectives 영역** — 리뷰의 Objectives 본문을 Jira 내용으로 임시 교체 | Objectives 라벨 오른쪽 아이콘 버튼 | `<video>` 재생 |
-| **Description 미리보기 패널** — 우측 하단 플로팅 패널 | 툴바 팝업 또는 우측 하단 FAB | `[VIDEO]` placeholder |
+| **Description 미리보기 패널** — 우측 하단 플로팅 패널 | 툴바 팝업 또는 우측 하단 FAB (둘 다 기본 끔, 환경설정에서 켠다) | `[VIDEO]` placeholder |
 
 주입된 내용은 Fisheye 서버에 저장되지 않는다. 새로고침하면 원래 Objectives로 돌아간다.
 
 툴바 팝업의 **이슈 내용 Markdown 복사**는 지금 보고 있는 Fisheye 리뷰 또는 Jira 이슈의
 내용을 AI 프롬프트에 바로 붙일 수 있는 Markdown으로 클립보드에 넣는다
 ([issue-markdown-copy.md](docs/issue-markdown-copy.md)).
+
+툴바 팝업 맨 위에는 설정한 Jira·Fisheye를 새 탭으로 여는 **바로가기** 버튼이 있다.
+바로가기·미리보기·Markdown 복사 버튼은 환경설정의 **툴바 팝업 메뉴** 카드에서 각각 켜고 끈다
+(바로가기만 기본 켬, 미리보기·복사는 기본 끔).
 
 ## 설치 (개발자 모드)
 
@@ -35,6 +39,7 @@ Fisheye 리뷰 제목에서 Jira 이슈 키를 찾아, Jira REST API로 받아�
 | 미리보기 FAB | `fishhook.showDescriptionPanelFab` | 우측 하단 플로팅 버튼 표시 (기본 끔) |
 | 이슈 키 링크 | `fishhook.linkIssueKeys` | Fisheye 화면의 `GS-12345` 이슈 키에 Jira 링크를 건다 (기본 **켬**). 그 키에 마우스를 올리면 상태·제목·담당자 카드가 뜬다 |
 | 리뷰 알림 | `fishhook.reviewInbox`, `fishhook.reviewInboxIntervalMinutes` | 내가 리뷰할 Fisheye 리뷰 개수를 툴바 아이콘 뱃지로 표시 (기본 **켬**). 확인 주기 3/5/10/30분 (기본 5분). 툴바에 고정해야 보인다 |
+| 툴바 팝업 메뉴 | `fishhook.popupShowShortcuts`, `fishhook.popupShowDescriptionPreview`, `fishhook.popupShowCopyIssue` | 팝업의 Jira·Fisheye 바로가기 / Description 미리보기 / Markdown 복사 버튼을 각각 표시 (바로가기 기본 **켬**, 미리보기·복사 기본 끔). 바로가기는 경로가 설정된 것만 보인다 |
 | 🧪 글씨 크기 | `fishhook.contentFontSize` | Jira 내용의 기본 글씨 크기 (12~20px, 기본 13px). 제목은 같은 비율로 커진다. 실험적 기능을 켜야 보인다 |
 | 🧪 실험적 기능 | `fishhook.experimentalFeatures` | 다듬는 중인 기능을 켠다 (기본 끔). 현재 목록은 환경설정 카드 안에 표시 |
 | 언어 | `fishhook.language` | `auto` / `en` / `ko` |
@@ -70,6 +75,7 @@ content/
   issue-link.js                  # Fisheye 화면의 이슈 키에 Jira 링크
   issue-hovercard.js             # 그 링크·Jira URL 링크에 hover -> 상태·제목·담당자 카드
 src/review-inbox.js              # 리뷰 알림 설정 정규화·toReview 개수·뱃지 규칙 (background·옵션 공용)
+src/popup-menu.js                # 툴바 팝업 항목 표시 여부·바로가기 URL 결정 (팝업·옵션 공용)
 src/font-size.js                 # 본문 글씨 크기 기본값·범위·CSS 변수 적용 (content·옵션 공용, 🧪)
 options/, popup/                 # 환경설정 페이지, 툴바 팝업
 test/                            # node --test 기반 테스트

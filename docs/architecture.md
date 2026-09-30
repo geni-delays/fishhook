@@ -44,6 +44,13 @@ Fisheye 리뷰 페이지 (/cru/...)
     -> 저장된 Fisheye origin + 브라우저 Fisheye 세션
     -> GET /rest-service/reviews-v1/filter/toReview
     -> chrome.action.setBadgeText (빨강 숫자, 9+ / 회색 !)
+
+툴바 팝업 (popup/popup.js)
+  src/popup-menu.js                -> 항목 표시 여부·바로가기 URL 결정 (옵션 페이지와 공용, service worker는 안 씀)
+    -> Jira · Fisheye 바로가기     -> chrome.tabs.create (저장된 origin, 메시지 없음)
+    -> Description 미리보기        -> FISHHOOK_SHOW_DESCRIPTION_PREVIEW
+    -> 이슈 내용 Markdown 복사     -> FISHHOOK_GET_ISSUE_KEY + FISHHOOK_FETCH_JIRA_CONTENT
+    -> 환경설정 열기               -> 항상 표시 (숨기면 설정으로 돌아올 길이 없다)
 ```
 
 API 버전은 `3` → `2` → `latest` 순으로 시도한다. Cloud와 Server/DC를 한 코드로

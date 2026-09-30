@@ -77,6 +77,7 @@ node --test
 | `src/jira-adf-restore.js` | `FishHookJiraAdfRestore` | jira-media, adf-html, adf-markdown |
 | `src/jira-issue-parse.js` | `FishHookJiraIssueParse` | jira-html, jira-media, jira-adf-restore |
 | `src/review-inbox.js` | `FishHookReviewInbox` | 없음 (background와 옵션 페이지가 함께 쓴다) |
+| `src/popup-menu.js` | `FishHookPopupMenu` | 없음 (background 아닌 툴바 팝업·옵션 페이지가 쓴다) |
 
 **번들러가 없으므로 의존 순서 = `background.js`의 `importScripts()` 순서다.**
 순서를 틀리면 `node --test`는 통과하고 Chrome에서만 `ReferenceError`가 난다.

@@ -12,10 +12,14 @@ const STORAGE_KEYS = {
   contentFontSize: window.FishHookFontSize.STORAGE_KEY,
   reviewInbox: window.FishHookReviewInbox.ENABLED_STORAGE_KEY,
   reviewInboxInterval: window.FishHookReviewInbox.INTERVAL_STORAGE_KEY,
+  popupShowShortcuts: window.FishHookPopupMenu.STORAGE_KEYS.shortcuts,
+  popupShowCopyIssue: window.FishHookPopupMenu.STORAGE_KEYS.copyIssue,
+  popupShowDescriptionPreview: window.FishHookPopupMenu.STORAGE_KEYS.descriptionPreview,
 };
 
 const fontSize = window.FishHookFontSize;
 const reviewInbox = window.FishHookReviewInbox;
+const popupMenu = window.FishHookPopupMenu;
 const i18n = window.FishHookI18n;
 const form = document.getElementById('settings-form');
 const languageSelect = document.getElementById('language');
@@ -35,6 +39,30 @@ const contentFontSize = document.getElementById('content-font-size');
 const reviewInboxToggle = document.getElementById('review-inbox');
 const reviewInboxInterval = document.getElementById('review-inbox-interval');
 const toastRoot = document.getElementById('toast-root');
+// One toggle per popup item; each saves on its own like the other cards.
+const popupMenuToggles = [
+  {
+    name: 'shortcuts',
+    input: document.getElementById('popup-show-shortcuts'),
+    storageKey: STORAGE_KEYS.popupShowShortcuts,
+    shownToast: 'toast.popupShortcutsShown',
+    hiddenToast: 'toast.popupShortcutsHidden',
+  },
+  {
+    name: 'descriptionPreview',
+    input: document.getElementById('popup-show-description-preview'),
+    storageKey: STORAGE_KEYS.popupShowDescriptionPreview,
+    shownToast: 'toast.popupDescriptionPreviewShown',
+    hiddenToast: 'toast.popupDescriptionPreviewHidden',
+  },
+  {
+    name: 'copyIssue',
+    input: document.getElementById('popup-show-copy-issue'),
+    storageKey: STORAGE_KEYS.popupShowCopyIssue,
+    shownToast: 'toast.popupCopyIssueShown',
+    hiddenToast: 'toast.popupCopyIssueHidden',
+  },
+];
 
 let toastTimer = null;
 let fontSizeSaveTimer = null;
@@ -229,6 +257,9 @@ async function loadSettings() {
       reviewInbox.normalizeInterval(data[STORAGE_KEYS.reviewInboxInterval])
     );
     syncReviewInboxIntervalState();
+    popupMenuToggles.forEach(({ name, input, storageKey }) => {
+      input.checked = popupMenu.isEnabled(name, data[storageKey]);
+    });
     clearFieldError(jiraInput, jiraError);
     clearFieldError(fisheyeInput, fisheyeError);
     clearFieldError(tsJiraInput, tsJiraError);
@@ -281,6 +312,9 @@ async function saveSettings(event) {
       [STORAGE_KEYS.contentFontSize]: fontSize.normalize(contentFontSize.value),
       [STORAGE_KEYS.reviewInbox]: reviewInboxToggle.checked,
       [STORAGE_KEYS.reviewInboxInterval]: reviewInbox.normalizeInterval(reviewInboxInterval.value),
+      ...Object.fromEntries(
+        popupMenuToggles.map(({ input, storageKey }) => [storageKey, input.checked])
+      ),
     });
     jiraInput.value = jiraUrl;
     fisheyeInput.value = fisheyeUrl;
@@ -357,6 +391,18 @@ reviewInboxToggle.addEventListener('change', async () => {
     syncReviewInboxIntervalState();
     showToast(t('toast.saveFailed'), 'error');
   }
+});
+popupMenuToggles.forEach(({ input, storageKey, shownToast, hiddenToast }) => {
+  input.addEventListener('change', async () => {
+    const enabled = input.checked;
+    try {
+      await chrome.storage.sync.set({ [storageKey]: enabled });
+      showToast(t(enabled ? shownToast : hiddenToast), 'success');
+    } catch (_) {
+      input.checked = !enabled;
+      showToast(t('toast.saveFailed'), 'error');
+    }
+  });
 });
 reviewInboxInterval.addEventListener('change', async () => {
   const minutes = reviewInbox.normalizeInterval(reviewInboxInterval.value);

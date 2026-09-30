@@ -315,6 +315,16 @@ input:not([type='checkbox']).is-invalid:focus {
   color: var(--fh-text);
 }
 
+/* Several toggles share the popup menu card, one per popup item. */
+.popup-menu-card .toggle-row + .toggle-row {
+  margin-top: 12px;
+}
+
+.popup-menu-card .field-hint {
+  margin: 12px 0 0;
+  padding-left: 30px;
+}
+
 /* The interval sits under the toggle it depends on, aligned with its label. */
 .review-inbox-interval-row {
   display: flex;

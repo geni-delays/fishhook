@@ -110,6 +110,31 @@
         </label>
       </section>
 
+      <section class="settings-card toggle-card popup-menu-card" aria-labelledby="popup-menu-title">
+        <div class="card-heading">
+          <h2 id="popup-menu-title" data-i18n="options.popupMenu.label">툴바 팝업 메뉴</h2>
+        </div>
+
+        <label class="toggle-row" for="popup-show-shortcuts">
+          <input id="popup-show-shortcuts" type="checkbox" aria-describedby="popup-menu-hint" />
+          <span data-i18n="options.popupMenu.shortcuts">Jira · Fisheye 바로가기 버튼</span>
+        </label>
+
+        <label class="toggle-row" for="popup-show-description-preview">
+          <input id="popup-show-description-preview" type="checkbox" />
+          <span data-i18n="options.popupMenu.descriptionPreview">Description 미리보기 버튼</span>
+        </label>
+
+        <label class="toggle-row" for="popup-show-copy-issue">
+          <input id="popup-show-copy-issue" type="checkbox" />
+          <span data-i18n="options.popupMenu.copyIssue">이슈 내용 Markdown 복사 버튼</span>
+        </label>
+
+        <p id="popup-menu-hint" class="field-hint" data-i18n="options.popupMenu.hint">
+          바로가기 버튼은 위에 저장한 Jira·Fisheye 경로를 새 탭으로 엽니다.
+        </p>
+      </section>
+
       <section class="settings-card toggle-card" aria-labelledby="link-issue-keys-title">
         <div class="card-heading">
           <h2 id="link-issue-keys-title" data-i18n="options.linkIssueKeys.label">
@@ -235,6 +260,7 @@
 
     <script src="../src/font-size.js"></script>
     <script src="../src/review-inbox.js"></script>
+    <script src="../src/popup-menu.js"></script>
     <script src="../src/i18n/i18n.js"></script>
     <script src="options.js"></script>
   </body>

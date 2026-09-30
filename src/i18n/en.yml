@@ -4,6 +4,8 @@ extension:
 
 popup:
   openOptions: Open settings
+  openJira: Jira
+  openFisheye: Fisheye
   showDescription: Description preview
   copyIssue: Copy issue as Markdown
   copied: Copied
@@ -66,6 +68,12 @@ options:
   linkIssueKeys:
     label: Issue key links
     enable: Link GS-12345 style issue keys on Fisheye pages to Jira
+  popupMenu:
+    label: Toolbar popup menu
+    shortcuts: Jira · Fisheye shortcut buttons
+    descriptionPreview: Description preview button
+    copyIssue: Copy issue as Markdown button
+    hint: The shortcuts open the Jira and Fisheye paths saved above in a new tab.
   reviewInbox:
     label: Review notifications
     enable: Show the number of reviews waiting for you on the toolbar icon
@@ -90,6 +98,12 @@ toast:
   saveFailed: Could not save settings.
   autoLoadObjectivesEnabled: Jira content now loads automatically on Fisheye review pages.
   autoLoadObjectivesDisabled: Jira content no longer loads automatically.
+  popupShortcutsShown: The popup now shows the Jira and Fisheye shortcuts.
+  popupShortcutsHidden: The popup no longer shows the Jira and Fisheye shortcuts.
+  popupDescriptionPreviewShown: The popup now shows the Description preview button.
+  popupDescriptionPreviewHidden: The popup no longer shows the Description preview button.
+  popupCopyIssueShown: The popup now shows the Markdown copy button.
+  popupCopyIssueHidden: The popup no longer shows the Markdown copy button.
   reviewInboxEnabled: Waiting reviews now show on the toolbar icon.
   reviewInboxDisabled: Waiting reviews no longer show on the toolbar icon.
   reviewInboxIntervalSaved: "Checking for reviews every {minutes} min."

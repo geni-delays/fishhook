@@ -12,21 +12,47 @@
         <img class="popup-logo" src="../icons/icon512.png" alt="" />
       </header>
 
-      <button id="show-description" class="menu-button menu-button--secondary" type="button" data-i18n="popup.showDescription">
+      <div id="shortcuts" class="shortcut-row" hidden>
+        <button
+          id="open-jira"
+          class="menu-button menu-button--shortcut"
+          type="button"
+          hidden
+        >
+          <svg class="shortcut-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5V13a.5.5 0 0 1-.5.5h-8A.5.5 0 0 1 3 13V5a.5.5 0 0 1 .5-.5H7" />
+          </svg>
+          <span data-i18n="popup.openJira">Jira</span>
+        </button>
+        <button
+          id="open-fisheye"
+          class="menu-button menu-button--shortcut"
+          type="button"
+          hidden
+        >
+          <svg class="shortcut-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5V13a.5.5 0 0 1-.5.5h-8A.5.5 0 0 1 3 13V5a.5.5 0 0 1 .5-.5H7" />
+          </svg>
+          <span data-i18n="popup.openFisheye">Fisheye</span>
+        </button>
+      </div>
+
+      <button id="show-description" class="menu-button menu-button--secondary" type="button" data-i18n="popup.showDescription" hidden>
         Description 미리보기
       </button>
 
-      <button id="copy-issue" class="menu-button menu-button--secondary" type="button" data-i18n="popup.copyIssue">
+      <button id="copy-issue" class="menu-button menu-button--secondary" type="button" data-i18n="popup.copyIssue" hidden>
         이슈 내용 Markdown 복사
       </button>
 
-      <button id="open-options" class="menu-button" type="button" data-i18n="popup.openOptions">
+      <button id="open-options" class="menu-button menu-button--ghost" type="button" data-i18n="popup.openOptions">
         환경설정 열기
       </button>
     </main>
 
     <script src="../src/issue-key.js"></script>
     <script src="../src/adf-markdown.js"></script>
+    <script src="../src/popup-menu.js"></script>
     <script src="../src/i18n/i18n.js"></script>
     <script src="popup.js"></script>
   </body>

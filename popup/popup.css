@@ -23,16 +23,26 @@ body {
     sans-serif;
 }
 
+/* Siblings are spaced with `gap` rather than `+` margins: any item can be
+   hidden from the options page, and a hidden element would still leave its
+   neighbour's margin behind. */
 .popup-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   width: 100%;
   padding: 14px;
+}
+
+.popup-shell [hidden] {
+  display: none;
 }
 
 .popup-header {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 
 .popup-logo {
@@ -60,22 +70,21 @@ body {
   cursor: pointer;
 }
 
-.menu-button + .menu-button {
-  margin-top: 8px;
-}
-
 .menu-button--secondary {
   color: var(--fh-text);
   background: var(--fh-soft);
   border: 1px solid var(--fh-border);
 }
 
-.menu-button--secondary:hover {
-  background: #eef5e4;
-}
-
 .menu-button:hover {
   background: var(--fh-primary-dark);
+}
+
+/* After the generic hover, which would otherwise leave dark text on the dark
+   green fill it sets. */
+.menu-button--secondary:hover {
+  color: #ffffff;
+  border-color: var(--fh-primary-dark);
 }
 
 .menu-button:focus-visible {
@@ -94,4 +103,47 @@ body {
 
 .popup-status[data-kind='error'] {
   color: #c93422;
+}
+
+/* Two shortcuts sit side by side; with one missing the other takes the row. */
+.shortcut-row {
+  display: flex;
+  gap: 8px;
+}
+
+.menu-button--shortcut {
+  flex: 1 1 0;
+  gap: 6px;
+  color: var(--fh-primary-dark);
+  background: var(--fh-surface);
+  border: 1px solid var(--fh-border);
+}
+
+.menu-button--shortcut:hover {
+  background: var(--fh-soft);
+}
+
+/* Stroke-only so it follows the button's text colour. */
+.shortcut-icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Settings is the way out of the popup, not an action on the page: no fill, so
+   it does not compete with the buttons above it. */
+.menu-button--ghost {
+  color: var(--fh-primary-dark);
+  background: transparent;
+  font-weight: 400;
+}
+
+.menu-button--ghost:hover {
+  color: var(--fh-primary-dark);
+  background: var(--fh-soft);
 }

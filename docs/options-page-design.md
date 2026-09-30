@@ -8,33 +8,43 @@
 
 ## 진입 방식
 
-Chrome Extension toolbar의 `fishhook` 버튼을 누르면 작은 메뉴를 표시한다.
-
-메뉴에는 환경설정으로 이동하는 항목을 둔다.
-
-```text
-fishhook toolbar button
-  -> popup menu
-  -> 환경설정
-  -> options page
-```
-
-초기 popup menu는 기능을 많이 넣지 않는다.
-
-예상 메뉴:
+Chrome Extension toolbar의 `fishhook` 버튼을 누르면 작은 메뉴(툴바 팝업)를 표시한다.
 
 ```text
 [icon]
 
-[환경설정]
+[↗ Jira] [↗ Fisheye]          <- 바로가기 (새 탭)
+[Description 미리보기]
+[이슈 내용 Markdown 복사]
+[환경설정 열기]
 ```
 
-추후 기능이 연결되면 아래 항목을 추가할 수 있다.
+- **바로가기**: 저장된 Jira / Fisheye 경로를 `chrome.tabs.create`로 새 탭에 열고
+  팝업을 닫는다. 두 버튼이 한 줄에 반씩 나란히 놓인다.
+  - 이름 앞에 외부 링크 아이콘(인라인 SVG, 글자색을 따름)을 붙여 "페이지 이동"임을
+    드러낸다. 문구는 아이콘 옆 `<span data-i18n>`에만 건다 — 버튼에 걸면 언어 적용
+    (`textContent` 대입)이 아이콘을 지운다.
+  - 경로가 설정되지 않은 쪽은 **숨긴다**(비활성으로 두지 않는다). 하나만 남으면 한 줄을
+    다 차지하고, 둘 다 없으면 줄 자체가 사라진다.
+  - `http(s)` URL만 연다. 다른 빌드에서 동기화된 이상한 값은 버튼을 숨기는 쪽으로 떨어진다.
+- **Description 미리보기 / 이슈 내용 Markdown 복사**: 현재 탭에서 동작한다
+  ([issue-markdown-copy.md](./issue-markdown-copy.md)).
+- **환경설정 열기**: 항상 보인다. 숨길 수 있으면 설정으로 돌아올 길이 없어진다.
+  배경 없이 보통 굵기의 초록 글씨만 쓴다(hover 때만 옅은 배경). 페이지에 대한 동작이 아니라
+  팝업을 떠나는 길이라서, 위의 버튼들과 무게를 다투지 않게 한다.
 
-```text
-[현재 페이지에서 Jira 내용 표시]
-[환경설정]
-```
+환경설정 열기를 뺀 세 항목(바로가기 한 묶음, 미리보기, 복사)은 아래 "툴바 팝업 메뉴"
+설정으로 각각 숨길 수 있다. 판정은 `src/popup-menu.js`(`resolve`)가 하고 팝업과 옵션
+페이지가 같은 모듈을 쓴다.
+
+HTML은 **바로가기·미리보기·복사를 모두 숨긴 상태**로 시작한다. 설정을 한 번도 안 만진
+설치의 모습(경로 없음, 미리보기·복사 꺼짐)이라, storage를 읽기 전에 사라질 항목이
+잠깐 번쩍이지 않는다.
+
+미리보기·복사 버튼은 배경이 옅은 보조 버튼이고, hover하면 진한 초록 배경에 **흰 글씨**가
+된다. 이 hover 규칙은 공통 `.menu-button:hover` **뒤에** 둔다 — 앞에 두면 공통 규칙이
+배경만 진한 초록으로 덮어써서 검은 글씨가 그 위에 남는다.
+항목 간격은 `+` 마진이 아니라 flex `gap`으로 준다 — 중간 항목이 숨어도 간격이 겹치지 않는다.
 
 ## 환경설정 페이지 범위
 
@@ -46,6 +56,7 @@ fishhook toolbar button
 - Jira 내용 글씨 크기 입력 (별도 카드, 실험적 기능이 켜졌을 때만 보임)
 - 실험적 기능 토글 + 실험 목록 (별도 카드, 기본 꺼짐)
 - Description 미리보기 FAB 표시 토글 (별도 카드)
+- 툴바 팝업 메뉴 토글 세 개 (별도 카드, 바로가기만 기본 켬, 이슈 키 링크 카드 위)
 - 리뷰 알림 토글 + 확인 주기 드롭다운 (별도 카드, 기본 켬)
 - 언어 선택 (별도 카드)
 - 이벤트 토스트
@@ -228,7 +239,8 @@ fishhook.autoLoadObjectives
 역할:
 
 - Fisheye 우측 하단 플로팅 버튼(📖)을 표시할지 정한다.
-- 기본값은 **끔**이다. 꺼도 툴바 팝업으로는 미리보기를 열 수 있다.
+- 기본값은 **끔**이다. 꺼도 툴바 팝업으로 미리보기를 열 수 있다 — 단 팝업의 미리보기
+  버튼도 기본 끔이라, 새 설치에서는 둘 중 하나를 켜야 미리보기 패널에 들어갈 수 있다.
 
 저장 키:
 
@@ -254,6 +266,27 @@ fishhook.linkIssueKeys
 이 토글은 **이슈 키 호버카드의 전제**이기도 하다. 호버카드는 여기서 만든 앵커에
 얹히므로 이 토글을 끄면 카드도 뜨지 않는다. 호버카드에는 자기 설정 항목이 없다
 ([issue-hovercard.md](./issue-hovercard.md)).
+
+### 툴바 팝업 메뉴
+
+역할:
+
+- 툴바 팝업에 어떤 버튼을 보일지 정한다. 토글 세 개가 한 카드에 있다.
+
+| 토글 | 저장 키 | 기본 |
+|------|---------|------|
+| Jira · Fisheye 바로가기 버튼 | `fishhook.popupShowShortcuts` | **켬** |
+| Description 미리보기 버튼 | `fishhook.popupShowDescriptionPreview` | 끔 |
+| 이슈 내용 Markdown 복사 버튼 | `fishhook.popupShowCopyIssue` | 끔 |
+
+- 저장값이 **boolean일 때만** 그 값을 따르고, 없거나 다른 타입이면 위 기본값으로 읽는다
+  (`popupMenu.isEnabled(name, raw)`, 기본값은 `DEFAULTS`).
+- 바로가기 토글은 Jira·Fisheye 두 버튼을 **한 번에** 여닫는다. 한쪽만 끄는 설정은
+  두지 않는다.
+- 바로가기를 켜도 경로가 없는 쪽은 팝업에 나오지 않는다.
+- 이 설정은 **팝업에만** 영향을 준다. Fisheye 우하단 미리보기 FAB는 위의
+  "Description 미리보기 버튼(FAB) 표시"가 따로 정한다.
+- 변경 즉시 저장하고 토스트로 알린다. 팝업은 열 때마다 새로 읽으므로 다음에 열 때 반영된다.
 
 ### 리뷰 알림
 
@@ -456,6 +489,13 @@ Description preview card
   Description 미리보기 버튼
     [ checkbox ] Fisheye 우하단에 Description 미리보기 버튼(📖) 표시
 
+Toolbar popup menu card
+  툴바 팝업 메뉴
+    [ checkbox ] Jira · Fisheye 바로가기 버튼
+    [ checkbox ] Description 미리보기 버튼
+    [ checkbox ] 이슈 내용 Markdown 복사 버튼
+    [ hint ]
+
 Font size card (실험적 기능이 켜졌을 때만)
   🧪 글씨 크기
     [ 13 ] px
@@ -521,6 +561,11 @@ options.language.{label,auto,en,ko}
 toast.saved, toast.languageChanged, toast.loadFailed, toast.saveFailed
 toast.invalidJiraUrl, toast.invalidFisheyeUrl
 toast.descPanelFab{Enabled,Disabled}
+options.popupMenu.{label,shortcuts,descriptionPreview,copyIssue,hint}
+toast.popupShortcuts{Shown,Hidden}
+toast.popupDescriptionPreview{Shown,Hidden}
+toast.popupCopyIssue{Shown,Hidden}
+popup.openJira, popup.openFisheye
 toast.contentFontSizeSaved
 toast.reviewInbox{Enabled,Disabled}
 toast.reviewInboxIntervalSaved      # {minutes} 치환
@@ -532,10 +577,11 @@ toast.reviewInboxIntervalSaved      # {minutes} 치환
 options/options.html   # 폼, 토글 카드, 언어 카드, 토스트 루트
 options/options.js     # 로드/검증/저장, 토글 즉시 저장, i18n 적용
 options/options.css
-popup/popup.html       # 툴바 팝업 (미리보기 열기 / 이슈 내용 Markdown 복사 / 환경설정 열기)
+popup/popup.html       # 툴바 팝업 (Jira·Fisheye 바로가기 / 미리보기 열기 / 이슈 내용 Markdown 복사 / 환경설정 열기)
 popup/popup.js
 popup/popup.css
 src/font-size.js       # 글씨 크기 기본값·범위·정규화, CSS 변수 적용
+src/popup-menu.js      # 팝업 항목 표시 여부·바로가기 URL 결정 (팝업과 공용)
 src/review-inbox.js    # 리뷰 알림 저장 키·주기 선택지·정규화 (background와 공용)
 src/i18n/i18n.js       # 언어 결정 + 메시지
 ```
@@ -560,6 +606,8 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - 미리보기 FAB 토글이 즉시 저장되고 토스트가 표시된다.
 - 실험적 기능을 켜면 글씨 크기 카드가 나타나고, 숫자를 바꾸면 저장 토스트가 뜬다.
 - 리뷰 알림 토글과 확인 주기(3/5/10/30분)가 즉시 저장되고 토스트가 표시된다.
+- 팝업에서 Jira·Fisheye를 새 탭으로 바로 열 수 있다.
+- 팝업의 바로가기·미리보기·Markdown 복사 버튼을 환경설정에서 각각 숨길 수 있다.
 - 사용자 노출 문구가 코드에 하드코딩되지 않고 i18n 키로 표시된다.
 
 ## 수동 검증 체크리스트
@@ -578,7 +626,7 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - [ ] Jira 자동 렌더링 토글 기본값 꺼짐 + 토글 시 토스트 표시
 - [ ] 자동 렌더링 토글 켬 → 열려 있는 Fisheye 리뷰 탭에서 바로 Jira 내용 주입
 - [ ] 미리보기 FAB 토글 켬 → Fisheye 우하단에 📖 버튼 표시
-- [ ] FAB 꺼진 상태에서도 툴바 팝업으로 미리보기 열림
+- [ ] FAB 꺼진 상태에서도 팝업 미리보기 버튼을 켜 두면 툴바 팝업으로 미리보기 열림
 - [ ] 실험적 기능이 꺼져 있으면 글씨 크기 카드가 보이지 않는다
 - [ ] 실험적 기능을 켜면 카드가 바로 나타나고, 끄면 바로 사라진다
 - [ ] 글씨 크기 기본값 13px (저장값 없음) → 예전과 같은 크기로 보인다
@@ -597,10 +645,25 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - [ ] 꺼진 상태에서 Jira 미로그인 → 링크 없는 예전 토스트(자동으로 사라짐)
 - [ ] 켠 상태에서 Jira 미로그인 → 로그인 링크가 있는 액션 토스트
 - [ ] 토스트가 떠 있는 상태에서 토글을 끄면 토스트가 사라진다
-- [ ] 팝업에 `이슈 내용 Markdown 복사` 항목이 보인다 (동작은
+- [ ] 팝업 메뉴 카드에서 복사 버튼을 켜면 팝업에 `이슈 내용 Markdown 복사` 항목이 보인다 (동작은
       [issue-markdown-copy.md](./issue-markdown-copy.md) 체크리스트)
 - [ ] 리뷰 알림 카드: 토글 기본 켬, 확인 주기 기본 `5분` (저장값 없음)
 - [ ] 확인 주기 드롭다운에 `3분 / 5분 / 10분 / 30분` 네 개만 있다 (영어: `3 min` …)
 - [ ] 주기를 바꾸면 `{n}분마다 리뷰를 확인합니다.` 토스트, 새로고침해도 값 유지
 - [ ] 리뷰 알림 토글을 끄면 드롭다운이 흐려지고(비활성), 툴바 뱃지가 바로 사라진다
 - [ ] 다시 켜면 드롭다운에 껐을 때의 주기가 그대로 있다
+- [ ] 팝업 맨 위에 `Jira` `Fisheye` 버튼이 반씩 나란히, 이름 앞 링크 아이콘과 함께 보인다 (두 경로 모두 저장된 상태)
+- [ ] `Jira` 클릭 → 새 탭에 저장한 Jira 경로가 열리고 팝업이 닫힌다. `Fisheye`도 같다
+- [ ] 경로를 하나도 저장하지 않은 설치 → 바로가기 줄이 없고, 위쪽 여백도 어색하지 않다
+- [ ] 툴바 팝업 메뉴 카드가 미리보기 버튼 카드와 이슈 키 링크 카드 사이에 있다
+- [ ] 영어로 바꿔도 바로가기 버튼의 링크 아이콘이 사라지지 않는다
+- [ ] 툴바 팝업 메뉴 카드: 바로가기만 켜져 있고 미리보기·복사는 꺼져 있다 (저장값 없음)
+- [ ] 새 설치의 팝업에는 바로가기(경로 저장 시)와 `환경설정 열기`만 보인다
+- [ ] 바로가기 토글 끔 → 토스트, 팝업을 다시 열면 바로가기 줄이 없다
+- [ ] 미리보기 토글 켬 → 팝업에 `Description 미리보기`가 나타나고 버튼 간격이 고르다. 끄면 사라진다
+- [ ] 복사 토글 켬 → 팝업에 `이슈 내용 Markdown 복사`가 나타난다. 끄면 사라진다
+- [ ] 미리보기·복사 버튼에 마우스를 올리면 진한 초록 배경에 흰 글씨가 된다
+- [ ] 세 토글을 모두 끄면 팝업에 로고와 `환경설정 열기`만 남는다
+- [ ] 팝업 토글을 꺼도 Fisheye 우하단 📖 FAB는 FAB 토글대로 유지된다
+- [ ] 토글 변경 후 새로고침 → 값 유지. 언어를 영어로 바꾸면 카드 문구와 토스트도 영어
+- [ ] 팝업의 `환경설정 열기`는 배경 없이 굵지 않은 초록 글씨만 보이고, 마우스를 올리면 옅은 배경이 깔린다

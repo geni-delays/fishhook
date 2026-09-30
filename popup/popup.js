@@ -5,9 +5,15 @@ const JIRA_URL_STORAGE_KEY = 'fishhook.jiraBaseUrl';
 const i18n = window.FishHookI18n;
 const issueKeyUtil = window.FishHookIssueKey;
 const adfMarkdown = window.FishHookAdfMarkdown;
+const popupMenu = window.FishHookPopupMenu;
 const openOptionsButton = document.getElementById('open-options');
 const showDescriptionButton = document.getElementById('show-description');
 const copyIssueButton = document.getElementById('copy-issue');
+const shortcutRow = document.getElementById('shortcuts');
+const shortcutButtons = {
+  jira: document.getElementById('open-jira'),
+  fisheye: document.getElementById('open-fisheye'),
+};
 let activeLanguage = i18n.AUTO_LANGUAGE;
 let copiedLabelTimer = null;
 
@@ -200,7 +206,37 @@ function copyLabels() {
   };
 }
 
+// The HTML starts with every optional item hidden: that is what an unconfigured
+// install shows, so a slow storage read never flashes an item that is about to
+// disappear.
+async function applyPopupMenu() {
+  let data = {};
+  try {
+    data = await chrome.storage.sync.get(popupMenu.READ_KEYS);
+  } catch (_) {
+    // Keep the defaults: the popup is still usable without its shortcuts.
+  }
+  const menu = popupMenu.resolve(data);
+  const urls = new Map(menu.shortcuts.map((shortcut) => [shortcut.id, shortcut.url]));
+  Object.entries(shortcutButtons).forEach(([id, button]) => {
+    button.hidden = !urls.has(id);
+    button.dataset.url = urls.get(id) || '';
+  });
+  shortcutRow.hidden = urls.size === 0;
+  showDescriptionButton.hidden = !menu.descriptionPreview;
+  copyIssueButton.hidden = !menu.copyIssue;
+}
+
 i18n.getStoredLanguage().then(applyPopupLanguage);
+applyPopupMenu();
+
+Object.values(shortcutButtons).forEach((button) => {
+  button.addEventListener('click', () => {
+    if (!button.dataset.url) return;
+    chrome.tabs.create({ url: button.dataset.url });
+    window.close();
+  });
+});
 
 openOptionsButton.addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
