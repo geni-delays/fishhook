@@ -6,12 +6,14 @@
 // importScripts order is the dependency order — jira-html has no deps,
 // jira-media builds on it, jira-adf-restore on both plus the ADF renderers, and
 // jira-issue-parse on all of them. Reordering these breaks at runtime only.
+// review-inbox stands alone and only feeds the toolbar badge.
 importScripts('src/adf-html.js');
 importScripts('src/adf-markdown.js');
 importScripts('src/jira-html.js');
 importScripts('src/jira-media.js');
 importScripts('src/jira-adf-restore.js');
 importScripts('src/jira-issue-parse.js');
+importScripts('src/review-inbox.js');
 
 const {
   TS_ISSUE_FIELD_ID,
@@ -27,6 +29,7 @@ const {
 
 const JIRA_URL_STORAGE_KEY = 'fishhook.jiraBaseUrl';
 const TS_JIRA_URL_STORAGE_KEY = 'fishhook.tsJiraBaseUrl';
+const FISHEYE_URL_STORAGE_KEY = 'fishhook.fisheyeBaseUrl';
 // Dropped in 0.15.0: the Objectives button is always available now.
 const OBSOLETE_SHOW_OBJECTIVES_BUTTON_KEY = 'fishhook.showObjectivesButton';
 const LOG = '[fishhook][background]';
@@ -298,6 +301,136 @@ async function fetchJiraAttachment(url) {
   }
 }
 
+const reviewInbox = self.FishHookReviewInbox;
+
+// Asks Crucible how many reviews are waiting on the logged-in user. The browser's
+// Fisheye session cookie rides along, so no credentials are stored here.
+async function fetchReviewInbox(fisheyeBaseUrl) {
+  const apiUrl = `${fisheyeBaseUrl}${reviewInbox.TO_REVIEW_PATH}`;
+  try {
+    const response = await fetch(apiUrl, {
+      credentials: 'include',
+      redirect: 'follow',
+      headers: { Accept: 'application/json' },
+    });
+    if (response.status === 401 || response.status === 403) return { status: 'login' };
+    if (!response.ok) {
+      console.info(LOG, 'Review inbox returned non-ok status.', {
+        status: response.status,
+        apiUrl,
+      });
+      return { status: 'error' };
+    }
+    // An expired session is redirected to the Fisheye login form, which answers
+    // 200 with HTML.
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) return { status: 'login' };
+    const count = reviewInbox.countToReview(await response.json());
+    if (count === null) return { status: 'error' };
+    return { status: 'ok', count };
+  } catch (error) {
+    console.warn(LOG, 'Review inbox fetch failed.', { error: String(error), apiUrl });
+    return { status: 'error' };
+  }
+}
+
+async function getReviewInboxSettings() {
+  const data = await chrome.storage.sync.get([
+    FISHEYE_URL_STORAGE_KEY,
+    reviewInbox.ENABLED_STORAGE_KEY,
+    reviewInbox.INTERVAL_STORAGE_KEY,
+  ]);
+  return {
+    fisheyeBaseUrl: normalizeBaseUrl(data[FISHEYE_URL_STORAGE_KEY]),
+    enabled: reviewInbox.isEnabled(data[reviewInbox.ENABLED_STORAGE_KEY]),
+    intervalMinutes: reviewInbox.normalizeInterval(data[reviewInbox.INTERVAL_STORAGE_KEY]),
+  };
+}
+
+async function applyReviewInboxBadge(state) {
+  const badge = reviewInbox.badgeFor(state);
+  await chrome.action.setBadgeBackgroundColor({ color: badge.color });
+  await chrome.action.setBadgeTextColor?.({ color: '#FFFFFF' });
+  await chrome.action.setBadgeText({ text: badge.text });
+}
+
+// The service worker wakes up many times between alarms, and recreating the
+// alarm on every wake would push the next check back each time. It is only
+// replaced when missing or when the interval changed.
+async function ensureReviewInboxAlarm(intervalMinutes) {
+  const existing = await chrome.alarms.get(reviewInbox.ALARM_NAME);
+  if (existing?.periodInMinutes === intervalMinutes) return;
+  await chrome.alarms.create(reviewInbox.ALARM_NAME, {
+    delayInMinutes: intervalMinutes,
+    periodInMinutes: intervalMinutes,
+  });
+}
+
+async function refreshReviewInbox() {
+  const settings = await getReviewInboxSettings();
+  if (!settings.enabled || !settings.fisheyeBaseUrl) {
+    await chrome.alarms.clear(reviewInbox.ALARM_NAME);
+    await applyReviewInboxBadge({ status: 'off' });
+    return { status: 'off' };
+  }
+  await ensureReviewInboxAlarm(settings.intervalMinutes);
+  const state = await fetchReviewInbox(settings.fisheyeBaseUrl);
+  await applyReviewInboxBadge(state);
+  return state;
+}
+
+function refreshReviewInboxSafely() {
+  refreshReviewInbox().catch((error) => {
+    console.warn(LOG, 'Review inbox refresh failed.', error);
+  });
+}
+
+// Finishing a review happens on a Fisheye page, so a Fisheye page load is the
+// moment the count most likely changed. Throttled: one review page fires
+// several `complete` events (frames, in-page navigation).
+const REVIEW_INBOX_PAGE_REFRESH_MS = 30 * 1000;
+let lastPageTriggeredRefresh = 0;
+
+async function onTabUpdatedForReviewInbox(tabUrl) {
+  const now = Date.now();
+  if (now - lastPageTriggeredRefresh < REVIEW_INBOX_PAGE_REFRESH_MS) return;
+  const { fisheyeBaseUrl, enabled } = await getReviewInboxSettings();
+  if (!enabled || !fisheyeBaseUrl) return;
+  let origin;
+  try {
+    origin = new URL(tabUrl).origin;
+  } catch (_) {
+    return;
+  }
+  if (origin !== new URL(fisheyeBaseUrl).origin) return;
+  lastPageTriggeredRefresh = now;
+  await refreshReviewInbox();
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === reviewInbox.ALARM_NAME) refreshReviewInboxSafely();
+});
+
+chrome.runtime.onStartup.addListener(refreshReviewInboxSafely);
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'sync') return;
+  if (
+    FISHEYE_URL_STORAGE_KEY in changes ||
+    reviewInbox.ENABLED_STORAGE_KEY in changes ||
+    reviewInbox.INTERVAL_STORAGE_KEY in changes
+  ) {
+    refreshReviewInboxSafely();
+  }
+});
+
+chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
+  if (changeInfo.status !== 'complete' || !tab?.url) return;
+  onTabUpdatedForReviewInbox(tab.url).catch((error) => {
+    console.warn(LOG, 'Review inbox page refresh failed.', error);
+  });
+});
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'FISHHOOK_FETCH_JIRA_ATTACHMENT') {
     fetchJiraAttachment(message.url)
@@ -324,4 +457,5 @@ chrome.runtime.onInstalled.addListener(async () => {
   } catch (error) {
     console.warn(LOG, 'Failed to clean up obsolete settings.', error);
   }
+  refreshReviewInboxSafely();
 });

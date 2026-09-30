@@ -125,6 +125,28 @@
         </label>
       </section>
 
+      <section class="settings-card toggle-card review-inbox-card" aria-labelledby="review-inbox-title">
+        <div class="card-heading">
+          <h2 id="review-inbox-title" data-i18n="options.reviewInbox.label">리뷰 알림</h2>
+        </div>
+
+        <label class="toggle-row" for="review-inbox">
+          <input id="review-inbox" type="checkbox" aria-describedby="review-inbox-hint" />
+          <span data-i18n="options.reviewInbox.enable">
+            내가 리뷰할 항목이 있으면 툴바 아이콘에 개수를 표시
+          </span>
+        </label>
+
+        <label class="review-inbox-interval-row" for="review-inbox-interval">
+          <span class="field-label" data-i18n="options.reviewInbox.interval">확인 주기</span>
+          <select id="review-inbox-interval" name="reviewInboxInterval"></select>
+        </label>
+
+        <p id="review-inbox-hint" class="field-hint" data-i18n="options.reviewInbox.hint">
+          툴바에 fishhook을 고정해야 뱃지가 보입니다.
+        </p>
+      </section>
+
       <section
         class="settings-card toggle-card experimental-card"
         aria-labelledby="experimental-title"
@@ -212,6 +234,7 @@
     <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
 
     <script src="../src/font-size.js"></script>
+    <script src="../src/review-inbox.js"></script>
     <script src="../src/i18n/i18n.js"></script>
     <script src="options.js"></script>
   </body>

@@ -66,6 +66,13 @@
       'options.linkIssueKeys.label': 'Issue key links',
       'options.linkIssueKeys.enable':
         'Link GS-12345 style issue keys on Fisheye pages to Jira',
+      'options.reviewInbox.label': 'Review notifications',
+      'options.reviewInbox.enable':
+        'Show the number of reviews waiting for you on the toolbar icon',
+      'options.reviewInbox.hint':
+        'Pin fishhook to the toolbar to see the badge. You need to be logged in to Fisheye; "!" means the session expired.',
+      'options.reviewInbox.interval': 'Check every',
+      'options.reviewInbox.minutes': '{minutes} min',
       'options.experimental.label': 'Experimental features',
       'options.experimental.enable': 'Turn on features that are still in development.',
       'options.experimental.listLabel': 'Currently experimental',
@@ -85,6 +92,9 @@
       'toast.autoLoadObjectivesEnabled':
         'Jira content now loads automatically on Fisheye review pages.',
       'toast.autoLoadObjectivesDisabled': 'Jira content no longer loads automatically.',
+      'toast.reviewInboxEnabled': 'Waiting reviews now show on the toolbar icon.',
+      'toast.reviewInboxDisabled': 'Waiting reviews no longer show on the toolbar icon.',
+      'toast.reviewInboxIntervalSaved': 'Checking for reviews every {minutes} min.',
       'toast.linkIssueKeysEnabled': 'Issue keys on Fisheye pages now link to Jira.',
       'toast.linkIssueKeysDisabled': 'Issue keys on Fisheye pages are no longer linked.',
       'toast.contentFontSizeSaved': 'Jira content now renders at {size}px.',
@@ -177,6 +187,12 @@
         'Jira 내용의 기본 글씨 크기입니다. 제목(h1~h6)도 같은 비율로 커집니다.',
       'options.linkIssueKeys.label': '이슈 키 링크',
       'options.linkIssueKeys.enable': 'Fisheye 화면의 GS-12345 형태 이슈 키에 Jira 링크를 겁니다',
+      'options.reviewInbox.label': '리뷰 알림',
+      'options.reviewInbox.enable': '내가 리뷰할 항목이 있으면 툴바 아이콘에 개수를 표시',
+      'options.reviewInbox.hint':
+        '툴바에 fishhook을 고정해야 뱃지가 보입니다. Fisheye에 로그인돼 있어야 하며, "!"는 로그인이 끊겼다는 뜻입니다.',
+      'options.reviewInbox.interval': '확인 주기',
+      'options.reviewInbox.minutes': '{minutes}분',
       'options.experimental.label': '실험적 기능',
       'options.experimental.enable': '아직 개발중인 기능을 사용합니다.',
       'options.experimental.listLabel': '현재 실험 중인 기능',
@@ -194,6 +210,9 @@
       'toast.saveFailed': '설정을 저장하지 못했습니다.',
       'toast.autoLoadObjectivesEnabled': 'Fisheye 리뷰 화면에서 Jira 내용을 자동으로 불러옵니다.',
       'toast.autoLoadObjectivesDisabled': 'Jira 내용을 자동으로 불러오지 않습니다.',
+      'toast.reviewInboxEnabled': '리뷰할 항목을 툴바 아이콘에 표시합니다.',
+      'toast.reviewInboxDisabled': '리뷰할 항목을 툴바 아이콘에 표시하지 않습니다.',
+      'toast.reviewInboxIntervalSaved': '{minutes}분마다 리뷰를 확인합니다.',
       'toast.linkIssueKeysEnabled': 'Fisheye 화면의 이슈 키에 Jira 링크를 겁니다.',
       'toast.linkIssueKeysDisabled': 'Fisheye 화면의 이슈 키에 링크를 걸지 않습니다.',
       'toast.contentFontSizeSaved': 'Jira 내용을 {size}px로 표시합니다.',

@@ -66,6 +66,12 @@ options:
   linkIssueKeys:
     label: Issue key links
     enable: Link GS-12345 style issue keys on Fisheye pages to Jira
+  reviewInbox:
+    label: Review notifications
+    enable: Show the number of reviews waiting for you on the toolbar icon
+    hint: Pin fishhook to the toolbar to see the badge. You need to be logged in to Fisheye; "!" means the session expired.
+    interval: Check every
+    minutes: "{minutes} min"
   experimental:
     label: Experimental features
     enable: Turn on features that are still in development.
@@ -84,6 +90,9 @@ toast:
   saveFailed: Could not save settings.
   autoLoadObjectivesEnabled: Jira content now loads automatically on Fisheye review pages.
   autoLoadObjectivesDisabled: Jira content no longer loads automatically.
+  reviewInboxEnabled: Waiting reviews now show on the toolbar icon.
+  reviewInboxDisabled: Waiting reviews no longer show on the toolbar icon.
+  reviewInboxIntervalSaved: "Checking for reviews every {minutes} min."
   linkIssueKeysEnabled: Issue keys on Fisheye pages now link to Jira.
   linkIssueKeysDisabled: Issue keys on Fisheye pages are no longer linked.
   contentFontSizeSaved: Jira content now renders at {size}px.

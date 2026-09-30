@@ -34,6 +34,7 @@ Fisheye 리뷰 제목에서 Jira 이슈 키를 찾아, Jira REST API로 받아�
 | Jira 자동 렌더링 | `fishhook.autoLoadObjectives` | 리뷰 페이지를 열면 버튼 없이 Objectives에 자동 표시 (기본 끔) |
 | 미리보기 FAB | `fishhook.showDescriptionPanelFab` | 우측 하단 플로팅 버튼 표시 (기본 끔) |
 | 이슈 키 링크 | `fishhook.linkIssueKeys` | Fisheye 화면의 `GS-12345` 이슈 키에 Jira 링크를 건다 (기본 **켬**). 그 키에 마우스를 올리면 상태·제목·담당자 카드가 뜬다 |
+| 리뷰 알림 | `fishhook.reviewInbox`, `fishhook.reviewInboxIntervalMinutes` | 내가 리뷰할 Fisheye 리뷰 개수를 툴바 아이콘 뱃지로 표시 (기본 **켬**). 확인 주기 3/5/10/30분 (기본 5분). 툴바에 고정해야 보인다 |
 | 🧪 글씨 크기 | `fishhook.contentFontSize` | Jira 내용의 기본 글씨 크기 (12~20px, 기본 13px). 제목은 같은 비율로 커진다. 실험적 기능을 켜야 보인다 |
 | 🧪 실험적 기능 | `fishhook.experimentalFeatures` | 다듬는 중인 기능을 켠다 (기본 끔). 현재 목록은 환경설정 카드 안에 표시 |
 | 언어 | `fishhook.language` | `auto` / `en` / `ko` |
@@ -47,7 +48,7 @@ Jira 내용은 브라우저의 **Jira 로그인 세션**(`credentials: 'include'
 
 ```text
 manifest.json                    # MV3, content script 12개 + service worker
-background.js                    # storage / fetch / 메시지 계약 (Jira REST, attachment 프록시)
+background.js                    # storage / fetch / 메시지 계약 (Jira REST, attachment 프록시, 리뷰 알림 폴링)
 src/                             # Jira 응답 변환 — chrome API 없음, 단위 테스트 대상
   adf-html.js                    # ADF -> HTML 폴백 (병합 셀 표 복원)
   adf-markdown.js                # ADF -> Markdown (클립보드 복사용)
@@ -68,6 +69,7 @@ content/
   issue-meta.js                  # 이슈 타입/상태/Fix·Affects versions 줄 (배너·패널 공용)
   issue-link.js                  # Fisheye 화면의 이슈 키에 Jira 링크
   issue-hovercard.js             # 그 링크·Jira URL 링크에 hover -> 상태·제목·담당자 카드
+src/review-inbox.js              # 리뷰 알림 설정 정규화·toReview 개수·뱃지 규칙 (background·옵션 공용)
 src/font-size.js                 # 본문 글씨 크기 기본값·범위·CSS 변수 적용 (content·옵션 공용, 🧪)
 options/, popup/                 # 환경설정 페이지, 툴바 팝업
 test/                            # node --test 기반 테스트

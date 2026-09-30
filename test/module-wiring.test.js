@@ -20,6 +20,7 @@ const DEPENDS_ON = {
   'src/jira-media.js': ['src/jira-html.js'],
   'src/jira-adf-restore.js': ['src/jira-media.js', 'src/adf-html.js', 'src/adf-markdown.js'],
   'src/jira-issue-parse.js': ['src/jira-html.js', 'src/jira-media.js', 'src/jira-adf-restore.js'],
+  'src/review-inbox.js': [],
 };
 
 const EXPORTED_GLOBAL = {
@@ -29,6 +30,7 @@ const EXPORTED_GLOBAL = {
   'src/jira-media.js': 'FishHookJiraMedia',
   'src/jira-adf-restore.js': 'FishHookJiraAdfRestore',
   'src/jira-issue-parse.js': 'FishHookJiraIssueParse',
+  'src/review-inbox.js': 'FishHookReviewInbox',
 };
 
 function importScriptsList() {

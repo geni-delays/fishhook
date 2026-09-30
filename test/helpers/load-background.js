@@ -19,9 +19,27 @@ function loadBackground() {
       throw new Error('network disabled in tests');
     },
     chrome: {
-      runtime: { onMessage: { addListener() {} }, onInstalled: { addListener() {} } },
-      storage: { local: { get: async () => ({}), set: async () => {} } },
-      tabs: {},
+      runtime: {
+        onMessage: { addListener() {} },
+        onInstalled: { addListener() {} },
+        onStartup: { addListener() {} },
+      },
+      storage: {
+        local: { get: async () => ({}), set: async () => {} },
+        onChanged: { addListener() {} },
+      },
+      alarms: {
+        onAlarm: { addListener() {} },
+        get: async () => undefined,
+        create: async () => {},
+        clear: async () => true,
+      },
+      action: {
+        setBadgeText: async () => {},
+        setBadgeBackgroundColor: async () => {},
+        setBadgeTextColor: async () => {},
+      },
+      tabs: { onUpdated: { addListener() {} } },
       scripting: {},
     },
   };

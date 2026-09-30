@@ -37,6 +37,13 @@ Fisheye 리뷰 페이지 (/cru/...)
   content/issue-hovercard.js       -> 그 링크·Jira /browse/ 링크에 hover하면 상태·제목·담당자 카드 (metaOnly fetch)
   src/font-size.js                 -> 본문 글씨 크기 설정값을 <html>의 CSS 변수로 (옵션 페이지와 공용, 🧪 실험적 기능)
     -> Objectives 영역 주입 또는 우측 하단 패널 렌더
+
+툴바 아이콘 뱃지 (리뷰 알림) — 메시지 없이 background 단독
+  background.js
+    -> chrome.alarms (3/5/10/30분) · 브라우저 시작 · 설정 변경 · Fisheye 탭 로드
+    -> 저장된 Fisheye origin + 브라우저 Fisheye 세션
+    -> GET /rest-service/reviews-v1/filter/toReview
+    -> chrome.action.setBadgeText (빨강 숫자, 9+ / 회색 !)
 ```
 
 API 버전은 `3` → `2` → `latest` 순으로 시도한다. Cloud와 Server/DC를 한 코드로
@@ -65,9 +72,13 @@ src/jira-adf-restore.js  FishHookJiraAdfRestore   <- jira-media, adf-html, adf-m
                                                   ADF 기반 복구 래퍼 + Markdown 본문
 src/jira-issue-parse.js  FishHookJiraIssueParse   <- jira-html, jira-media, jira-adf-restore
                                                   parseIssueDescription + 필드 파서들
+src/review-inbox.js      FishHookReviewInbox      리뷰 알림 설정 정규화, toReview 응답 개수,
+                                                  뱃지 텍스트/색 (의존 없음, 옵션 페이지 공용)
 background.js            (전역 없음)                normalizeBaseUrl, getJiraBaseUrl,
                                                   fetchJiraIssue, fetchJiraAttachment,
-                                                  isAllowedJiraAttachmentUrl, 메시지 리스너
+                                                  isAllowedJiraAttachmentUrl, 메시지 리스너,
+                                                  fetchReviewInbox, refreshReviewInbox,
+                                                  알람·탭·storage 리스너
 ```
 
 각 `src/` 모듈은 UMD 헤더로 감싸 두 경로 모두에서 로드된다 — service worker에서는
@@ -203,16 +214,73 @@ Fisheye 페이지 여부를 가리지 않는다 — 변수는 확장 프로그�
 설정 UI와 범위는 [options-page-design.md](./options-page-design.md)의
 `글씨 크기` 절 참고.
 
+## 리뷰 알림 뱃지
+
+내가 리뷰해야 할 Fisheye 리뷰 개수를 툴바 아이콘에 뱃지로 띄운다. 별도 서버 없이
+service worker가 직접 폴링한다. content script·메시지 계약과는 무관하다.
+
+**조회.** 저장된 Fisheye origin에 `GET /rest-service/reviews-v1/filter/toReview`
+(`credentials: 'include'`, `Accept: application/json`). Crucible 기본 필터로, 내가
+리뷰어이고 아직 완료하지 않은 리뷰 목록이다. 개수는 `reviewData` 배열 길이다.
+브라우저의 Fisheye 로그인 쿠키를 그대로 쓰므로 자격 증명은 저장하지 않는다.
+
+| 응답 | 상태 | 뱃지 |
+|------|------|------|
+| JSON, `reviewData` 1~9개 | `ok` | 빨강 `#DE350B` + 숫자 |
+| JSON, 10개 이상 | `ok` | 빨강 + `9+` |
+| JSON, 0개 | `ok` | 없음 |
+| `401` / `403` / `200`인데 HTML(로그인 폼으로 리다이렉트) | `login` | 회색 `#6B778C` + `!` |
+| 그 밖의 비정상 응답, 연결 실패, `reviewData` 없음 | `error` | 없음 — 지난 숫자를 남기지 않는다 |
+| 토글 꺼짐 또는 Fisheye 경로 미설정 | `off` | 없음, 알람도 지운다 |
+
+**언제 확인하나.**
+
+- `chrome.alarms` — 설정한 주기(3/5/10/30분, 기본 5분)마다. service worker는
+  주기 사이에도 여러 번 깨어나므로, 알람은 **없거나 주기가 바뀌었을 때만** 다시 만든다.
+  매번 만들면 다음 확인이 계속 뒤로 밀린다.
+- `runtime.onStartup` / `onInstalled` — 브라우저를 켜면 뱃지가 초기화되므로 바로 채운다.
+- `storage.onChanged` — Fisheye 경로·토글·주기가 바뀌면 즉시.
+- `tabs.onUpdated` — 저장된 Fisheye origin의 탭 로드가 끝나면. 리뷰를 완료하는 곳이
+  Fisheye 페이지라서다. 한 페이지가 `complete`를 여러 번 내므로 **30초에 한 번**으로 제한한다.
+
+**리뷰 상태가 바뀌었을 때 반영 시점.** 리뷰어가 Crucible에서 Complete(승인)하면
+그 리뷰는 `toReview` 필터에서 빠진다. 뱃지는 **다음 확인 때** 숫자가 줄고, 0이 되면
+사라진다. 상태 변화를 직접 감지하지는 않으므로 반영 시점은 다음 확인이 언제냐에 달렸다.
+
+| 상황 | 반영 시점 |
+|------|----------|
+| 승인한 뒤 Fisheye 페이지를 새로 열거나 이동함 | 그 페이지 로드가 끝나는 즉시 |
+| 위와 같지만 직전 30초 안에 이미 확인했음 | 스로틀에 걸려 건너뜀 → 다음 페이지 로드 또는 다음 주기 |
+| 승인만 하고 페이지는 그대로 둠 (Complete가 새로고침 없이 처리될 때) | 다음 주기 — 최대 설정 주기(3~30분)만큼 늦는다 |
+| 다른 사람이 리뷰를 닫거나 나를 리뷰어에서 뺌 | 다음 주기 또는 다음 Fisheye 페이지 로드 |
+| 새 리뷰에 리뷰어로 지정됨 | 위와 같다 |
+
+리뷰 페이지를 연 순간 이미 한 번 확인하므로, 페이지를 연 뒤 몇 분 안에 승인하는
+흔한 흐름에서는 승인 직후 뱃지가 늦게 줄어드는 경우가 많다.
+
+**알려진 한계와 개선안 (미적용).** 승인 직후 즉시 반영하려면 승인 시점을 알아야 한다.
+검토한 두 방법은 다음과 같고, 지금은 어느 쪽도 적용하지 않았다.
+
+| 방법 | 방식 | 장단점 |
+|------|------|--------|
+| A. 요청 감지 (우선 후보) | `chrome.webRequest.onCompleted`로 저장된 Fisheye origin의 POST 완료를 관찰 → 2초 디바운스 후 즉시 확인 (30초 스로틀 무시) | Crucible DOM을 몰라도 되고 버튼·단축키·UI 변경에 강하다. 코멘트 등 다른 POST에도 반응하지만 디바운스로 한 번에 묶는다. 요청 본문은 읽지 않는다. `webRequest` 권한 추가 필요 |
+| B. 버튼 클릭 감지 | content script가 Complete/Approve 클릭을 잡아 새 메시지(`FISHHOOK_REFRESH_REVIEW_INBOX`)로 background에 알림 | 권한 추가 없음. 대신 Crucible 버전별 selector에 의존해 깨지기 쉽고, 키보드 단축키 승인은 놓친다 |
+
+뱃지 문구는 숫자와 `!`뿐이라 i18n이 없다. 툴팁(`default_title`)은 바꾸지 않는다.
+주기적 요청이 Fisheye 세션 타임아웃을 연장할 수 있다는 점은 알고 쓴다.
+설정 UI는 [options-page-design.md](./options-page-design.md) "리뷰 알림" 절 참고.
+
 ## 권한
 
 ```json
-"permissions": ["storage", "scripting", "tabs"],
+"permissions": ["storage", "scripting", "tabs", "alarms"],
 "host_permissions": ["http://*/*", "https://*/*"]
 ```
 
 Jira REST 호출과 첨부파일 fetch 모두 이 host permission + 브라우저 Jira 세션에
 의존한다. 실제 동작은 저장된 Fisheye origin에서만 활성화된다 — 다른 사이트에서는
-content script가 아무것도 삽입하지 않는다.
+content script가 아무것도 삽입하지 않는다. `alarms`는 리뷰 알림 폴링용이고,
+그 요청도 저장된 Fisheye origin으로만 간다.
 
 ## 이슈 키 추출 규칙
 
@@ -253,6 +321,7 @@ node --test
 | `test/toast-action.test.js` | 로그인 안내 토스트 링크 — 대상 오류, 이슈 URL/기본 경로 우선순위, 스킴 차단 |
 | `test/code-block.test.js` | 코드 블록 줄 번호(줄 분할, 빈 줄, 하이라이트 스팬 재개, `<br>`)와 복사 텍스트 재구성 |
 | `test/jira-fetch-errors.test.js` | fetch 실패 코드 구분 — 연결 실패, `404` + 세션 확인(로그인 / 이슈 없음), 본문 없음 |
+| `test/review-inbox.test.js` | 리뷰 알림 — 토글/주기 정규화, `reviewData` 개수, 뱃지(`9+`, 회색 `!`, 오류 시 비움), 실제 `background.js`의 fetch·알람 재생성 조건·Fisheye 탭 로드 스로틀 |
 | `test/issue-hovercard.test.js` | 호버카드 HTML(상태/제목/담당자, 이스케이프)·배치 계산·오류 문구 매핑, Jira `/browse/` 링크에서 키 읽기, `metaOnly` 요청 모양 |
 
 UI(Objectives 주입, 패널, 라이트박스)는 자동 테스트가 없다. 각 문서 하단의
@@ -278,3 +347,12 @@ service worker가 실제로 뜨는지는 브라우저에서 봐야 한다.
       아이콘으로 바뀐다. 붙여넣은 내용에 줄바꿈이 살아 있고 줄 번호는 없다.
 - [ ] 툴바 팝업 → Markdown 복사가 본문·표·코드블록을 그대로 담는다.
 - [ ] 본문 하단 첨부파일 목록과 이미지 클릭 라이트박스가 동작한다.
+- [ ] 툴바에 fishhook을 고정하고, Fisheye에 로그인한 상태로 리뷰어로 지정된 미완료
+      리뷰가 있으면 아이콘 우하단에 빨간 숫자 뱃지가 뜬다 (10개 이상이면 `9+`)
+- [ ] 그 리뷰를 Complete 한 뒤 Fisheye 페이지를 새로 열면 뱃지 숫자가 줄어든다
+      (직전 30초 안에 확인했다면 30초 뒤 다음 페이지 로드에서)
+- [ ] 리뷰를 Complete 하고 페이지를 그대로 두면, 늦어도 설정 주기 안에 숫자가 줄어든다
+- [ ] Fisheye에서 로그아웃하고 다음 확인 때(또는 설정에서 주기를 바꿔 즉시 확인) 회색 `!`
+- [ ] 리뷰할 게 없으면 뱃지가 없다
+- [ ] service worker 콘솔에서 `await chrome.alarms.get('fishhook.reviewInbox')`의
+      `periodInMinutes`가 설정한 주기와 같다

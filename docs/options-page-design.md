@@ -46,6 +46,7 @@ fishhook toolbar button
 - Jira 내용 글씨 크기 입력 (별도 카드, 실험적 기능이 켜졌을 때만 보임)
 - 실험적 기능 토글 + 실험 목록 (별도 카드, 기본 꺼짐)
 - Description 미리보기 FAB 표시 토글 (별도 카드)
+- 리뷰 알림 토글 + 확인 주기 드롭다운 (별도 카드, 기본 켬)
 - 언어 선택 (별도 카드)
 - 이벤트 토스트
 
@@ -253,6 +254,28 @@ fishhook.linkIssueKeys
 이 토글은 **이슈 키 호버카드의 전제**이기도 하다. 호버카드는 여기서 만든 앵커에
 얹히므로 이 토글을 끄면 카드도 뜨지 않는다. 호버카드에는 자기 설정 항목이 없다
 ([issue-hovercard.md](./issue-hovercard.md)).
+
+### 리뷰 알림
+
+역할:
+
+- 내가 리뷰해야 할 Fisheye 리뷰 개수를 툴바 아이콘 뱃지로 보여줄지 정한다.
+- 기본값은 **켬**이다. 저장값이 없으면 켠 것으로 읽는다(`!== false` 비교).
+- 확인 주기는 드롭다운에서 **3 / 5 / 10 / 30분** 중 고른다. 기본 5분.
+  목록에 없는 저장값(다른 빌드에서 동기화된 값 등)은 5분으로 읽는다.
+- 토글이 꺼지면 드롭다운은 비활성화되지만 고른 값은 그대로 남는다.
+- 토글·드롭다운 모두 변경 즉시 저장하고 토스트로 알린다.
+- 카드 하단 안내: 툴바에 fishhook을 **고정**해야 뱃지가 보이고, Fisheye에
+  로그인돼 있어야 하며, `!`는 로그인이 끊겼다는 뜻이다.
+
+저장 키:
+
+```text
+fishhook.reviewInbox                  # boolean, 기본 true
+fishhook.reviewInboxIntervalMinutes   # 3 | 5 | 10 | 30, 기본 5
+```
+
+폴링·뱃지 규칙은 [architecture.md](./architecture.md) "리뷰 알림 뱃지" 절 참고.
 
 ### 글씨 크기 (🧪 실험적 기능)
 
@@ -499,6 +522,8 @@ toast.saved, toast.languageChanged, toast.loadFailed, toast.saveFailed
 toast.invalidJiraUrl, toast.invalidFisheyeUrl
 toast.descPanelFab{Enabled,Disabled}
 toast.contentFontSizeSaved
+toast.reviewInbox{Enabled,Disabled}
+toast.reviewInboxIntervalSaved      # {minutes} 치환
 ```
 
 ## 구현 파일
@@ -511,6 +536,7 @@ popup/popup.html       # 툴바 팝업 (미리보기 열기 / 이슈 내용 Mark
 popup/popup.js
 popup/popup.css
 src/font-size.js       # 글씨 크기 기본값·범위·정규화, CSS 변수 적용
+src/review-inbox.js    # 리뷰 알림 저장 키·주기 선택지·정규화 (background와 공용)
 src/i18n/i18n.js       # 언어 결정 + 메시지
 ```
 
@@ -533,6 +559,7 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - 새로고침 후 저장된 값이 다시 표시된다.
 - 미리보기 FAB 토글이 즉시 저장되고 토스트가 표시된다.
 - 실험적 기능을 켜면 글씨 크기 카드가 나타나고, 숫자를 바꾸면 저장 토스트가 뜬다.
+- 리뷰 알림 토글과 확인 주기(3/5/10/30분)가 즉시 저장되고 토스트가 표시된다.
 - 사용자 노출 문구가 코드에 하드코딩되지 않고 i18n 키로 표시된다.
 
 ## 수동 검증 체크리스트
@@ -572,3 +599,8 @@ src/i18n/i18n.js       # 언어 결정 + 메시지
 - [ ] 토스트가 떠 있는 상태에서 토글을 끄면 토스트가 사라진다
 - [ ] 팝업에 `이슈 내용 Markdown 복사` 항목이 보인다 (동작은
       [issue-markdown-copy.md](./issue-markdown-copy.md) 체크리스트)
+- [ ] 리뷰 알림 카드: 토글 기본 켬, 확인 주기 기본 `5분` (저장값 없음)
+- [ ] 확인 주기 드롭다운에 `3분 / 5분 / 10분 / 30분` 네 개만 있다 (영어: `3 min` …)
+- [ ] 주기를 바꾸면 `{n}분마다 리뷰를 확인합니다.` 토스트, 새로고침해도 값 유지
+- [ ] 리뷰 알림 토글을 끄면 드롭다운이 흐려지고(비활성), 툴바 뱃지가 바로 사라진다
+- [ ] 다시 켜면 드롭다운에 껐을 때의 주기가 그대로 있다

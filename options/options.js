@@ -10,9 +10,12 @@ const STORAGE_KEYS = {
   linkIssueKeys: 'fishhook.linkIssueKeys',
   experimentalFeatures: 'fishhook.experimentalFeatures',
   contentFontSize: window.FishHookFontSize.STORAGE_KEY,
+  reviewInbox: window.FishHookReviewInbox.ENABLED_STORAGE_KEY,
+  reviewInboxInterval: window.FishHookReviewInbox.INTERVAL_STORAGE_KEY,
 };
 
 const fontSize = window.FishHookFontSize;
+const reviewInbox = window.FishHookReviewInbox;
 const i18n = window.FishHookI18n;
 const form = document.getElementById('settings-form');
 const languageSelect = document.getElementById('language');
@@ -29,6 +32,8 @@ const linkIssueKeys = document.getElementById('link-issue-keys');
 const experimentalFeatures = document.getElementById('experimental-features');
 const fontSizeCard = document.querySelector('.font-size-card');
 const contentFontSize = document.getElementById('content-font-size');
+const reviewInboxToggle = document.getElementById('review-inbox');
+const reviewInboxInterval = document.getElementById('review-inbox-interval');
 const toastRoot = document.getElementById('toast-root');
 
 let toastTimer = null;
@@ -42,6 +47,12 @@ contentFontSize.min = String(fontSize.MIN_PX);
 contentFontSize.max = String(fontSize.MAX_PX);
 setFontSizeValue(fontSize.DEFAULT_PX);
 syncFontSizeCardVisibility();
+reviewInbox.INTERVAL_OPTIONS.forEach((minutes) => {
+  const option = document.createElement('option');
+  option.value = String(minutes);
+  reviewInboxInterval.appendChild(option);
+});
+reviewInboxInterval.value = String(reviewInbox.DEFAULT_INTERVAL_MINUTES);
 
 function t(key) {
   return i18n.t(activeLanguage, key);
@@ -58,6 +69,9 @@ function applyLanguage(language) {
   });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
     el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder));
+  });
+  Array.from(reviewInboxInterval.options).forEach((option) => {
+    option.textContent = formatMinutes(option.value);
   });
 
   if (jiraInput.classList.contains('is-invalid')) {
@@ -113,6 +127,16 @@ function validateTsJiraUrl() {
   return validateBaseUrl(tsJiraInput, tsJiraError, t('options.tsJiraUrl.invalid'), {
     keepPath: true,
   });
+}
+
+function formatMinutes(minutes) {
+  return t('options.reviewInbox.minutes').replace('{minutes}', String(minutes));
+}
+
+// The interval only matters while the inbox is on; a disabled select says so
+// without hiding the choice the user already made.
+function syncReviewInboxIntervalState() {
+  reviewInboxInterval.disabled = !reviewInboxToggle.checked;
 }
 
 function clearFieldError(input, errorEl) {
@@ -200,6 +224,11 @@ async function loadSettings() {
     experimentalFeatures.checked = data[STORAGE_KEYS.experimentalFeatures] === true;
     setFontSizeValue(data[STORAGE_KEYS.contentFontSize]);
     syncFontSizeCardVisibility();
+    reviewInboxToggle.checked = reviewInbox.isEnabled(data[STORAGE_KEYS.reviewInbox]);
+    reviewInboxInterval.value = String(
+      reviewInbox.normalizeInterval(data[STORAGE_KEYS.reviewInboxInterval])
+    );
+    syncReviewInboxIntervalState();
     clearFieldError(jiraInput, jiraError);
     clearFieldError(fisheyeInput, fisheyeError);
     clearFieldError(tsJiraInput, tsJiraError);
@@ -250,6 +279,8 @@ async function saveSettings(event) {
       [STORAGE_KEYS.linkIssueKeys]: linkIssueKeys.checked,
       [STORAGE_KEYS.experimentalFeatures]: experimentalFeatures.checked,
       [STORAGE_KEYS.contentFontSize]: fontSize.normalize(contentFontSize.value),
+      [STORAGE_KEYS.reviewInbox]: reviewInboxToggle.checked,
+      [STORAGE_KEYS.reviewInboxInterval]: reviewInbox.normalizeInterval(reviewInboxInterval.value),
     });
     jiraInput.value = jiraUrl;
     fisheyeInput.value = fisheyeUrl;
@@ -309,6 +340,33 @@ linkIssueKeys.addEventListener('change', async () => {
     );
   } catch (_) {
     linkIssueKeys.checked = !enabled;
+    showToast(t('toast.saveFailed'), 'error');
+  }
+});
+reviewInboxToggle.addEventListener('change', async () => {
+  const enabled = reviewInboxToggle.checked;
+  syncReviewInboxIntervalState();
+  try {
+    await chrome.storage.sync.set({ [STORAGE_KEYS.reviewInbox]: enabled });
+    showToast(
+      enabled ? t('toast.reviewInboxEnabled') : t('toast.reviewInboxDisabled'),
+      'success'
+    );
+  } catch (_) {
+    reviewInboxToggle.checked = !enabled;
+    syncReviewInboxIntervalState();
+    showToast(t('toast.saveFailed'), 'error');
+  }
+});
+reviewInboxInterval.addEventListener('change', async () => {
+  const minutes = reviewInbox.normalizeInterval(reviewInboxInterval.value);
+  try {
+    await chrome.storage.sync.set({ [STORAGE_KEYS.reviewInboxInterval]: minutes });
+    showToast(
+      t('toast.reviewInboxIntervalSaved').replace('{minutes}', String(minutes)),
+      'success'
+    );
+  } catch (_) {
     showToast(t('toast.saveFailed'), 'error');
   }
 });

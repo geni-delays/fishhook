@@ -66,6 +66,12 @@ options:
   linkIssueKeys:
     label: 이슈 키 링크
     enable: Fisheye 화면의 GS-12345 형태 이슈 키에 Jira 링크를 겁니다
+  reviewInbox:
+    label: 리뷰 알림
+    enable: 내가 리뷰할 항목이 있으면 툴바 아이콘에 개수를 표시
+    hint: 툴바에 fishhook을 고정해야 뱃지가 보입니다. Fisheye에 로그인돼 있어야 하며, "!"는 로그인이 끊겼다는 뜻입니다.
+    interval: 확인 주기
+    minutes: "{minutes}분"
   experimental:
     label: 실험적 기능
     enable: 아직 개발중인 기능을 사용합니다.
@@ -84,6 +90,9 @@ toast:
   saveFailed: 설정을 저장하지 못했습니다.
   autoLoadObjectivesEnabled: Fisheye 리뷰 화면에서 Jira 내용을 자동으로 불러옵니다.
   autoLoadObjectivesDisabled: Jira 내용을 자동으로 불러오지 않습니다.
+  reviewInboxEnabled: 리뷰할 항목을 툴바 아이콘에 표시합니다.
+  reviewInboxDisabled: 리뷰할 항목을 툴바 아이콘에 표시하지 않습니다.
+  reviewInboxIntervalSaved: "{minutes}분마다 리뷰를 확인합니다."
   linkIssueKeysEnabled: Fisheye 화면의 이슈 키에 Jira 링크를 겁니다.
   linkIssueKeysDisabled: Fisheye 화면의 이슈 키에 링크를 걸지 않습니다.
   contentFontSizeSaved: Jira 내용을 {size}px로 표시합니다.
