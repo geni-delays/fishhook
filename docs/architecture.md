@@ -35,6 +35,7 @@ Fisheye 리뷰 페이지 (/cru/...)
   content/toast-action.js          -> 로그인 안내 토스트의 링크 노출 여부·주소 결정 (DOM 접근 없음)
   content/issue-link.js            -> Fisheye 화면의 GS-XXXXX 이슈 키에 Jira 링크 (리뷰 페이지 밖에서도 동작)
   content/issue-hovercard.js       -> 그 링크·Jira /browse/ 링크에 hover하면 상태·제목·담당자 카드 (metaOnly fetch)
+  src/issue-key.js                 -> 제목에 키가 없을 때 Objectives 본문의 Jira URL에서 키 추출 (팝업과 공용)
   src/font-size.js                 -> 본문 글씨 크기 설정값을 <html>의 CSS 변수로 (옵션 페이지와 공용, 🧪 실험적 기능)
     -> Objectives 영역 주입 또는 우측 하단 패널 렌더
 
@@ -295,6 +296,14 @@ content script가 아무것도 삽입하지 않는다. `alarms`는 리뷰 알림
 - 제목 링크 href의 `/browse/KEY-123`
 - query string의 `?key=KEY-123`
 - `RGS-6759` 같은 Fisheye 리뷰 키는 **제외**한다.
+- 제목에서 키를 찾지 못하면 **Objectives 본문의 Jira 이슈 URL**에서 찾는다
+  (`src/issue-key.js`의 `pickJiraIssueKeyFromUrls`).
+  - 링크(`<a href>`) 먼저, 그다음 본문 텍스트에 그대로 적힌 URL. 각각 문서 순서대로 첫 번째.
+  - **origin이 저장된 Jira(`fishhook.jiraBaseUrl`)와 같은 URL만** 인정한다. TS JIRA 등
+    다른 호스트의 링크는 건너뛴다 — fetch는 항상 저장된 Jira로 나가기 때문이다.
+  - 키 모양은 Jira 탭 URL 파싱과 같다 (`/browse/KEY`, `?selectedIssue=KEY`, 경로 끝의 KEY).
+  - Jira 내용이 이미 주입된 상태면 주입된 화면이 아니라 **저장해 둔 원본 Objectives**를 읽는다.
+  - Objectives 버튼, 미리보기 패널, Markdown 복사(`FISHHOOK_GET_ISSUE_KEY`) 모두 같은 규칙을 쓴다.
 
 Objectives heading은 다음 순서로 찾는다.
 
@@ -323,7 +332,7 @@ node --test
 | `test/media-images.test.js` | 썸네일 승격, media card 치환, `includeVideo` |
 | `test/issue-versions.test.js` | fixVersions / affectsVersions / issueType / status / TS 이슈 파싱 |
 | `test/adf-markdown.test.js` | ADF → Markdown (병합 셀 펼침, 코드 펜스, media 자리표시자, 머리말 조립) |
-| `test/issue-key.test.js` | Jira 탭 URL → 이슈 키, origin 비교 |
+| `test/issue-key.test.js` | Jira 탭 URL → 이슈 키, origin 비교, 본문 URL 목록에서 저장된 Jira의 키 고르기 |
 | `test/issue-meta.test.js` | 이슈 메타 줄 HTML 빌더 (타입·상태 lozenge·버전/TS 태그, 이스케이프) |
 | `test/toast-action.test.js` | 로그인 안내 토스트 링크 — 대상 오류, 이슈 URL/기본 경로 우선순위, 스킴 차단 |
 | `test/code-block.test.js` | 코드 블록 줄 번호(줄 분할, 빈 줄, 하이라이트 스팬 재개, `<br>`)와 복사 텍스트 재구성 |

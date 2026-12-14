@@ -5,7 +5,13 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { parseJiraIssueKeyFromUrl, isSameOrigin, looksLikeIssueKey } = require('../src/issue-key.js');
+const {
+  parseJiraIssueKeyFromUrl,
+  isSameOrigin,
+  looksLikeIssueKey,
+  findUrlsInText,
+  pickJiraIssueKeyFromUrls,
+} = require('../src/issue-key.js');
 
 test('reads the key from a /browse/ URL', () => {
   assert.strictEqual(
@@ -96,4 +102,61 @@ test('matches the tab against the configured Jira origin only', () => {
   );
   assert.strictEqual(isSameOrigin('https://jira.example.com/browse/GS-1', ''), false);
   assert.strictEqual(isSameOrigin('', 'https://jira.example.com'), false);
+});
+
+// Fallback for reviews whose title carries no key: the Objectives body may link
+// the Jira issue instead.
+test('finds bare URLs in body text and drops trailing sentence punctuation', () => {
+  assert.deepStrictEqual(
+    findUrlsInText('관련 이슈: https://jira.example.com/browse/GS-12345. 참고 (https://fisheye.example.com/cru/RGS-1)'),
+    ['https://jira.example.com/browse/GS-12345', 'https://fisheye.example.com/cru/RGS-1']
+  );
+  assert.deepStrictEqual(findUrlsInText(''), []);
+  assert.deepStrictEqual(findUrlsInText(null), []);
+});
+
+test('picks the key from the first URL on the configured Jira', () => {
+  assert.strictEqual(
+    pickJiraIssueKeyFromUrls(
+      [
+        'https://fisheye.example.com/cru/RGS-1',
+        'https://jira.example.com/browse/GS-12345',
+        'https://jira.example.com/browse/GS-99',
+      ],
+      'https://jira.example.com'
+    ),
+    'GS-12345'
+  );
+});
+
+test('skips links to a different Jira host', () => {
+  assert.strictEqual(
+    pickJiraIssueKeyFromUrls(
+      ['https://tech.example.com/jira/browse/TS-1234'],
+      'https://jira.example.com'
+    ),
+    ''
+  );
+  assert.strictEqual(
+    pickJiraIssueKeyFromUrls(
+      ['https://tech.example.com/jira/browse/TS-1234', 'https://jira.example.com/browse/GS-7'],
+      'https://jira.example.com'
+    ),
+    'GS-7'
+  );
+});
+
+test('skips Jira URLs that carry no issue key', () => {
+  assert.strictEqual(
+    pickJiraIssueKeyFromUrls(
+      ['https://jira.example.com/secure/Dashboard.jspa', 'https://jira.example.com/browse/GS-8'],
+      'https://jira.example.com'
+    ),
+    'GS-8'
+  );
+});
+
+test('returns nothing without a configured Jira URL', () => {
+  assert.strictEqual(pickJiraIssueKeyFromUrls(['https://jira.example.com/browse/GS-1'], ''), '');
+  assert.strictEqual(pickJiraIssueKeyFromUrls(undefined, 'https://jira.example.com'), '');
 });

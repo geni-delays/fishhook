@@ -5,7 +5,11 @@
 // or queue path ending in the key. Reading the URL avoids depending on Jira
 // Cloud's DOM, which is React-rendered and rearranges often.
 //
-// Loaded by popup/popup.html via <script> and by test/ via require().
+// The Fisheye content script also uses it as a fallback: a review whose title
+// has no key may still link the Jira issue in its Objectives body.
+//
+// Loaded by popup/popup.html and the content scripts via <script>/manifest, and
+// by test/ via require().
 (function (root, factory) {
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -87,9 +91,36 @@
     }
   }
 
+  // Bare URLs typed into a review body. Stops at whitespace, quotes and brackets
+  // so a URL wrapped in `(...)` or `<...>` does not swallow the closing mark.
+  const URL_IN_TEXT_RE = /https?:\/\/[^\s"'<>()[\]{}]+/gi;
+
+  function findUrlsInText(raw) {
+    const text = String(raw == null ? '' : raw);
+    return Array.from(text.matchAll(URL_IN_TEXT_RE), (match) =>
+      // Sentence punctuation right after a URL belongs to the sentence.
+      match[0].replace(/[.,;:!?]+$/, '')
+    );
+  }
+
+  // First issue key among `urls` that points at the configured Jira. Links to any
+  // other host - a second Jira, Fisheye itself - are skipped, for the same reason
+  // as `isSameOrigin`: the fetch always goes to the configured Jira.
+  function pickJiraIssueKeyFromUrls(urls, rawBaseUrl) {
+    if (!normalizeBaseUrl(rawBaseUrl)) return '';
+    for (const url of urls || []) {
+      if (!isSameOrigin(url, rawBaseUrl)) continue;
+      const key = parseJiraIssueKeyFromUrl(url);
+      if (key) return key;
+    }
+    return '';
+  }
+
   return {
     looksLikeIssueKey,
     parseJiraIssueKeyFromUrl,
     isSameOrigin,
+    findUrlsInText,
+    pickJiraIssueKeyFromUrls,
   };
 });

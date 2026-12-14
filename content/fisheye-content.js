@@ -528,7 +528,7 @@
     return stripIssueKeyFromTitleText(document.title, issueKey);
   }
 
-  function extractIssueKeyFromPage() {
+  function extractIssueKeyFromTitle() {
     const fromTitleLink = extractIssueKeyFromTitleContentLink();
     if (fromTitleLink) return fromTitleLink;
 
@@ -541,9 +541,44 @@
       const key = pickIssueKeyAtStart(candidate.textContent);
       if (key) return key;
     }
-    // `document.title` is the last resort and is not the review title element,
-    // so a key anywhere in it is better than none.
+    // `document.title` is not the review title element, so a key anywhere in it
+    // is better than none.
     return pickIssueKeyAtStart(document.title) || pickJiraIssueKeyFromText(document.title);
+  }
+
+  // The Objectives body as the review author wrote it. Once Jira content is
+  // injected the live node holds Jira's own links, so read the saved original.
+  function getOriginalObjectivesRoot() {
+    if (objectivesInjected) {
+      const template = document.createElement('template');
+      template.innerHTML = objectivesOriginalHtml;
+      return template.content;
+    }
+    return findObjectivesMarkup();
+  }
+
+  // A review without a key in its title often links the Jira issue in its body.
+  // Only links to the configured Jira count: a TS Jira or any other host would
+  // send the fetch to the wrong server.
+  function extractIssueKeyFromObjectives(jiraBaseUrl) {
+    const issueKeyApi = window.FishHookIssueKey;
+    if (!jiraBaseUrl || !issueKeyApi) return null;
+    const root = getOriginalObjectivesRoot();
+    if (!root) return null;
+
+    const urls = [];
+    for (const link of root.querySelectorAll('a[href]')) {
+      const href = link.getAttribute('href') || '';
+      try {
+        urls.push(new URL(href, window.location.href).href);
+      } catch (_) {}
+    }
+    urls.push(...issueKeyApi.findUrlsInText(root.textContent));
+    return issueKeyApi.pickJiraIssueKeyFromUrls(urls, jiraBaseUrl) || null;
+  }
+
+  function extractIssueKeyFromPage(jiraBaseUrl) {
+    return extractIssueKeyFromTitle() || extractIssueKeyFromObjectives(jiraBaseUrl);
   }
 
   function escapeHtml(text) {
@@ -882,7 +917,7 @@
       return { ok: false, error: 'JIRA_URL_NOT_CONFIGURED' };
     }
 
-    const issueKey = extractIssueKeyFromPage();
+    const issueKey = extractIssueKeyFromPage(jiraBaseUrl);
     if (!issueKey) {
       return { ok: false, error: 'ISSUE_KEY_NOT_FOUND' };
     }
@@ -985,7 +1020,7 @@
       return;
     }
 
-    const issueKey = extractIssueKeyFromPage();
+    const issueKey = extractIssueKeyFromPage(jiraBaseUrl);
     if (!issueKey) {
       if (quiet) {
         console.info(LOG, 'Auto load skipped: no Jira issue key on this page.');
@@ -1261,13 +1296,13 @@
       // The popup asks for the key only; it fetches and copies on its own so the
       // clipboard write happens in the focused popup document.
       if (message?.type === 'FISHHOOK_GET_ISSUE_KEY') {
-        getConfiguredFisheyeBaseUrl()
-          .then((nextFisheyeBaseUrl) => {
+        Promise.all([getConfiguredFisheyeBaseUrl(), getConfiguredJiraBaseUrl()])
+          .then(([nextFisheyeBaseUrl, jiraBaseUrl]) => {
             if (!isPageEligible(nextFisheyeBaseUrl)) {
               sendResponse({ ok: false, error: 'UNSUPPORTED_PAGE' });
               return;
             }
-            const issueKey = extractIssueKeyFromPage();
+            const issueKey = extractIssueKeyFromPage(jiraBaseUrl);
             if (!issueKey) {
               sendResponse({ ok: false, error: 'ISSUE_KEY_NOT_FOUND' });
               return;

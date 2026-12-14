@@ -76,6 +76,7 @@ content/
   issue-hovercard.js             # 그 링크·Jira URL 링크에 hover -> 상태·제목·담당자 카드
 src/review-inbox.js              # 리뷰 알림 설정 정규화·toReview 개수·뱃지 규칙 (background·옵션 공용)
 src/popup-menu.js                # 툴바 팝업 항목 표시 여부·바로가기 URL 결정 (팝업·옵션 공용)
+src/issue-key.js                 # Jira URL -> 이슈 키 (팝업·content 공용, 제목에 키 없는 리뷰의 본문 폴백)
 src/font-size.js                 # 본문 글씨 크기 기본값·범위·CSS 변수 적용 (content·옵션 공용, 🧪)
 options/, popup/                 # 환경설정 페이지, 툴바 팝업
 test/                            # node --test 기반 테스트
